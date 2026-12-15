@@ -31,6 +31,7 @@ env_*/
 *.tmp
 
 # ---- IDE & OS ----
+.claude/
 .vscode/
 .idea/
 .DS_Store
