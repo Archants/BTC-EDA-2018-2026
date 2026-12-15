@@ -1,6 +1,5 @@
-# ---- Data mentah (besar, bisa diunduh ulang dari Kaggle) ----
-data/*
-!data/.gitkeep
+# ---- Data ----
+# Folder data/ (CSV mentah dan data/processed/) sengaja ikut di-push ke GitHub.
 
 # ---- Kredensial (JANGAN pernah di-push) ----
 .kaggle/

@@ -30,29 +30,36 @@ Meski nama file memuat "2018_to_2025", baris datanya berlanjut sampai **16 Maret
 | `Taker buy quote asset volume` | Volume USDT yang dibeli oleh taker |
 | `Ignore` | Kolom tidak terpakai |
 
-Folder `data/` **tidak ikut di-push** ke GitHub (lihat `.gitignore`). Unduh sendiri sesuai langkah di bawah.
+Folder `data/` **ikut di-push** ke GitHub, jadi setelah clone data sudah tersedia. Langkah mengunduh ulang dari Kaggle (lihat bawah) hanya perlu kalau ingin memperbarui data.
 
 ## Cakupan Analisis
 
-Analisis utama memakai data harian (`1d`). Bagian-bagiannya:
+Analisis memakai data harian hasil resample dari file `1h` yang sudah dibersihkan. File `btc_1d_data_2018_to_2025.csv` **tidak dipakai** karena isinya rusak sejak Juli 2025. Semua waktu dianggap UTC.
 
-1. **Pengecekan dataset**: tipe data, missing value, duplikat, dan rentang tanggal.
-2. **Analisis harga dan tren**: ATH dan ATL, proporsi hari naik dan turun, serta peringkat tahun berdasarkan rata-rata harga.
-3. **Analisis volatilitas**
-   - Daily return dengan `pct_change()`:
-     `Daily Return = (harga hari ini − harga kemarin) / harga kemarin`
-   - Hari dengan kenaikan dan penurunan terbesar
-   - Statistik deskriptif, skewness, dan kurtosis dari daily return
-   - Standar deviasi daily return dan rolling volatility
-4. **Analisis deret waktu**: ACF dan PACF untuk melihat autokorelasi pada return.
+| # | Bagian | Pertanyaan utama |
+|---|---|---|
+| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya dan keempat file konsisten? |
+| 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? |
+| 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? |
+| 3 | Risiko | Sedalam apa drawdown? Berapa VaR, CVaR, Sharpe, dan Sortino? |
+| 4 | Volatilitas | Apakah BTC makin stabil? Apakah volatilitas tinggi datang beruntun? |
+| 5 | Volume dan taker | Apakah tekanan beli taker mendahului pergerakan harga? |
+| 6 | Pola waktu | Jam dan hari apa yang paling aktif, dan apakah polanya signifikan? |
+| 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? |
+| 8 | Kesimpulan | Apa lima temuan utama dan keterbatasannya? |
+
+Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashboard/`. Rincian dan status pengerjaan ada di `Konteks.md`.
 
 ## Struktur Folder
 
 ```
 .
-├── data/                  # dataset CSV (tidak di-push, unduh dari Kaggle)
+├── data/                  # dataset CSV mentah (ikut di-push); hasil olahan di data/processed/
+├── dashboard/             # dashboard Streamlit (belum dikerjakan)
 ├── btc_fix.ipynb          # notebook baru (dalam pengerjaan)
 ├── btc_eda_all.ipynb      # notebook lama (referensi)
+├── Konteks.md             # tujuan, masalah data, rencana, dan status
+├── CLAUDE.md              # aturan kerja untuk Claude
 ├── .gitignore
 └── README.md
 ```
@@ -62,8 +69,8 @@ Analisis utama memakai data harian (`1d`). Bagian-bagiannya:
 ### 1. Clone repositori
 
 ```bash
-git clone https://github.com/Archants/EDA-BTC-2018---2026.git
-cd EDA-BTC-2018---2026
+git clone https://github.com/Archants/BTC-EDA-2018-2026.git
+cd BTC-EDA-2018-2026
 ```
 
 ### 2. Siapkan environment
@@ -75,10 +82,12 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
 
-pip install numpy pandas matplotlib seaborn scipy statsmodels jupyter kaggle
+pip install numpy pandas matplotlib seaborn scipy statsmodels jupyter kaggle streamlit
 ```
 
-### 3. Unduh dataset dari Kaggle
+### 3. (Opsional) Unduh ulang dataset dari Kaggle
+
+Lewati langkah ini kalau cukup memakai data yang sudah ada di folder `data/`.
 
 1. Buat token API di pengaturan akun Kaggle (*Settings → API → Create New Token*).
 2. Simpan token di `~/.kaggle/access_token`. Di Windows PowerShell:
@@ -90,9 +99,9 @@ pip install numpy pandas matplotlib seaborn scipy statsmodels jupyter kaggle
 3. Cek instalasi dengan `kaggle --version`.
 4. Unduh dataset ke folder `data/`:
    ```bash
-   kaggle datasets download -d <pemilik>/<nama-dataset> -p data --unzip
+   kaggle datasets download -d novandraanugrah/bitcoin-historical-datasets-2018-2024 -p data --unzip
    ```
-   Ganti `<pemilik>/<nama-dataset>` dengan slug dataset Kaggle yang kamu pakai. Arsip aslinya bernama `bitcoin-historical-datasets-2018-2024.zip`.
+   Sumber: [Bitcoin Historical Datasets (Binance API)](https://www.kaggle.com/datasets/novandraanugrah/bitcoin-historical-datasets-2018-2024) oleh `novandraanugrah`. Arsip aslinya bernama `bitcoin-historical-datasets-2018-2024.zip`.
 
 > Token Kaggle bersifat rahasia. `.gitignore` sudah mengecualikan `access_token`, `kaggle.json`, dan `.env`, tetapi tetap jangan menaruh token di dalam notebook.
 
@@ -106,7 +115,7 @@ Buka `btc_fix.ipynb` lalu jalankan sel dari atas.
 
 ## Library
 
-`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`
+`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`, `streamlit` (untuk dashboard)
 
 ## Catatan
 
