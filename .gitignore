@@ -1,0 +1,38 @@
+# ---- Data mentah (besar, bisa diunduh ulang dari Kaggle) ----
+data/*
+!data/.gitkeep
+
+# ---- Kredensial (JANGAN pernah di-push) ----
+.kaggle/
+kaggle.json
+access_token
+.env
+*.env
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Virtual environment ----
+venv/
+.venv/
+env/
+env_*/
+
+# ---- Output & file sementara ----
+*.log
+*.tmp
+
+# ---- IDE & OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
