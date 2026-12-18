@@ -82,7 +82,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, 
 | # | Bagian | Pertanyaan utama | Data | Status |
 |---|---|---|---|---|
 | 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
-| 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Sedang dikerjakan (header 1 selesai, langkah 1 dan 2; lihat rencana pengerjaan bagian 1) |
+| 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Sedang dikerjakan (header 1 dan 2 selesai, langkah 1 sampai 3; lihat rencana pengerjaan bagian 1) |
 | 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Belum |
 | 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Belum |
 | 4 | Volatilitas | Apakah BTC makin stabil? Apakah volatilitas tinggi datang beruntun? | harian, 1h | Belum |
@@ -119,12 +119,16 @@ Dari bagian 0 (selesai 18 Desember 2026). Kesimpulannya untuk pembaca ada di bag
 - Data harian dari resample `1h` berisi 2.996 hari (1 Januari 2018 sampai 15 Maret 2026), tanpa hari kosong. Ada 29 hari dengan candle `1h` kurang dari 24: 28 hari karena candle hilang pada 2018–2023 (paling sedikit 1 candle, pada 2018), dan 15 Maret 2026 yang baru berisi 23 jam karena data berakhir pukul 22:00 UTC. Keputusan pengguna (18 Desember 2026): 15 Maret 2026 tetap dipakai, karena hanya kurang 1 jam dan 28 hari lain juga kurang dari 24 candle. Bedanya, jam 23:00 yang kurang di hari itu tidak ada karena data berakhir (bukan karena tidak ada transaksi), jadi volumenya sedikit lebih kecil dari yang sebenarnya.
 - Data bersih `15m` berisi 287.083 baris dan `1h` 71.781 baris (masing-masing 2 baris duplikat dibuang), tanpa nilai kosong dan tanpa `Open time` ganda. Ketiga file di `data/processed/` dibaca ulang setelah disimpan, dan isinya sama persis.
 
-Dari bagian 1 (sementara, header 1 selesai 18 Desember 2026):
+Dari bagian 1 (sementara, header 1 dan 2 selesai 18 Desember 2026):
 
 - Data harian 2.996 hari (1 Januari 2018 sampai 15 Maret 2026), berurutan tanpa celah. `Close` pertama 13.380,00 USDT dan `Close` terakhir 72.749,44 USDT (5,44 kali).
 - `Close` tertinggi 124.658,54 USDT pada 6 Oktober 2025, terendah 3.211,72 USDT pada 15 Desember 2018 (38,81 kali). `Close` terakhir berada 41,6% di bawah `Close` tertinggi. Ini `Close` harian, bukan `High` atau `Low` di dalam hari.
 - Rentang tertinggi terhadap terendah per tahun paling lebar pada 2020 (6,03 kali) dan 2018 (5,31 kali), dan paling sempit pada 2025 (1,63 kali). Apakah BTC makin stabil belum bisa disimpulkan dari rentang ini, karena rentang tertinggi dan terendah setahun hanya memakai dua hari. Hal itu diuji di bagian 4 dengan volatilitas harian.
 - Titik ekstrem tahunan sering jatuh di pergantian tahun (31 Desember 2020 dan 1 Januari 2021, lalu 1 Januari 2022 dan 1 Januari 2023), jadi tahun kalender tidak cocok sebagai batas siklus.
+- Puncak dan lembah (aturan ambang 20% pada `Close` harian): 44 titik balik terkonfirmasi, lolos pemeriksaan terpisah (ekstrem di antara tetangga, ambang terpenuhi saat konfirmasi, tidak ada titik terlewat). Titik pertama (1 Januari 2018) hanya hari pertama data, bukan lembah pasar, jadi ada 43 titik balik pasar: 22 puncak dan 21 lembah. Per tahun: 2018 ada 8, 2019 ada 6, 2020 ada 2, 2021 ada 11, 2022 ada 5, 2023 ada 2, 2024 ada 6, 2025 ada 3.
+- Jarak antar titik balik median 48 hari. Tiga pasang hanya 3 sampai 7 hari (24–27 Oktober 2019, 8–14 Juni 2021, 21–28 Februari 2021), yang terpanjang 302 hari (12 Maret 2020 sampai 8 Januari 2021). Ambang 20% menghasilkan sebagian fase sangat pendek, dan ini diuji dengan 30% dan 50% di header 4.
+- Jeda konfirmasi titik balik median 15 hari, rata-rata 19,2 hari, terpanjang 60 hari (puncak 13 Juli 2023 dipastikan 11 September 2023). Titik balik baru diketahui belakangan, jadi di bagian 7 sinyal tidak boleh memakai titik balik pada tanggal titiknya, hanya pada tanggal konfirmasinya.
+- Titik sementara di akhir data: lembah 5 Februari 2026 (62.909,86), belum terkonfirmasi karena `Close` terakhir (72.749,44) baru naik 15,6% darinya (butuh 75.491,83). Dari puncak terakhir (6 Oktober 2025, 124.658,54) harga turun 49,5% dalam 122 hari.
 
 ## Hal yang belum beres
 
@@ -173,7 +177,7 @@ Pembagian header di notebook (pengguna, 18 Desember 2026). Judul besarnya `# Bag
 
 1. (Header 1) **[Selesai] Muat data harian bersih.** Baca file di atas dengan `parse_dates=['Open time', 'Close time']`, jadikan `Open time` sebagai indeks, dan tampilkan jumlah hari, rentang waktu, serta harga awal dan akhir. Notebook harus tetap bisa dijalankan dari atas ke bawah, jadi bagian 1 memuat ulang data dari file, bukan memakai variabel bagian 0.
 2. (Header 1) **[Selesai] Gambaran harga.** Grafik `Close` harian dengan skala log, judul, label sumbu, dan satuan (USDT). Tandai harga tertinggi dan terendah sepanjang data beserta tanggalnya. Tabel per tahun: harga tertinggi, terendah, dan tanggalnya. Jelaskan kenapa skala log dipakai (perubahan persentase yang sama terlihat sama tinggi).
-3. (Header 2) **[Belum] Tentukan puncak dan lembah.** Pakai aturan ambang 20% (lihat keputusan A dan B): puncak dipastikan setelah harga turun minimal 20% darinya, dan lembah dipastikan setelah harga naik minimal 20% darinya. Hasilnya daftar titik balik bergantian: puncak, lembah, puncak, dan seterusnya, dengan tanggal dan harga.
+3. (Header 2) **[Selesai] Tentukan puncak dan lembah.** Pakai aturan ambang 20% (lihat keputusan A dan B): puncak dipastikan setelah harga turun minimal 20% darinya, dan lembah dipastikan setelah harga naik minimal 20% darinya. Hasilnya daftar titik balik bergantian: puncak, lembah, puncak, dan seterusnya, dengan tanggal dan harga.
 4. (Header 3) **[Belum] Bentuk fase bull dan bear.** Fase bull dari lembah ke puncak berikutnya, fase bear dari puncak ke lembah berikutnya. Tabel fase: jenis, tanggal mulai dan akhir, durasi (hari), harga awal dan akhir, perubahan (%). Grafik harga skala log dengan latar berwarna untuk fase bull dan bear.
 5. (Header 3) **[Belum] Ringkasan durasi dan besar fase.** Jumlah fase, median dan rentang durasi, serta perubahan harga untuk bull dan bear secara terpisah. Fase pertama dan terakhir ditandai sebagai terpotong, karena awal dan akhirnya ditentukan oleh batas data, bukan oleh pasar, sehingga tidak ikut dalam median durasi (atau ditampilkan terpisah).
 6. (Header 4) **[Belum] Uji kepekaan definisi.** Ulangi langkah 3 sampai 5 dengan ambang 30% dan 50% (ambang utama tetap 20%), lalu bandingkan jumlah fase dan durasinya. Tujuannya menunjukkan seberapa jauh hasil bergantung pada definisi bull dan bear.
