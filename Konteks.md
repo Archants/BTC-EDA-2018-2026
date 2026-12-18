@@ -1,6 +1,6 @@
 # Konteks Proyek
 
-Terakhir diperbarui: 16 Desember 2026
+Terakhir diperbarui: 18 Desember 2026
 
 ## Tujuan
 
@@ -57,7 +57,7 @@ Kolom: `Open time`, `Open`, `High`, `Low`, `Close`, `Volume` (BTC), `Close time`
 7. **Candle berdurasi tidak penuh:** `Close time` tidak sama dengan `Open time` + interval - 1 ms pada 13 baris di `15m`, 12 di `1h`, dan 20 di `4h`, semuanya antara 2018 dan 2023. Yang terpendek hanya 1 detik (`15m`), sekitar 15 detik (`1h`), dan sekitar 58 detik (`4h`). Penyebabnya belum diperiksa dan barisnya belum diputuskan akan diapakan.
 8. **Beberapa baris berbeda dari arsip Binance yang sekarang** (diperiksa 16 Desember 2026, hanya pada 23 bulan yang punya candle hilang). (a) 9–11 Februari 2018: arsip memakai waktu yang bergeser (misalnya 09:28:14), jadi 42 baris `1h` dan 80 baris `15m` tidak punya pasangan waktu yang sama. (b) 2020-12-21 13:15–13:45: CSV berisi transaksi, sedangkan arsip mencatat candle datar bervolume nol sejak 13:30. (c) Nilai berbeda pada 2 baris `4h`, 5 baris `1h`, dan 12 baris `15m`. File `1d` cocok dengan resample `1h` pada hari bercelah, jadi data Kaggle konsisten di dalamnya. Penyebab beda dengan arsip tidak diketahui. Belum diputuskan perlu diapakan.
 
-Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. File `15m` dan `4h` belum dicocokkan dengan `1h`.
+Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, `15m` dan `4h` juga dicocokkan dengan `1h` (langkah 6 bagian 0), dan hasilnya konsisten.
 
 **Verifikasi file `1h` ke data resmi Binance (15 Desember 2026).** Pembanding: arsip publik Binance (`data.binance.vision`, `BTCUSDT-1h` dan `BTCUSDT-1d` per bulan, checksum SHA-256 cocok), yaitu sumber asli dataset Kaggle ini. Periode Juni 2025–15 Maret 2026 (6.910 jam): Open, High, Low, Close, Volume, dan jumlah transaksi sama persis 100%, tanpa jam hilang atau berlebih. Resample `1h` juga sama persis dengan candle harian resmi Binance pada 257 hari penuh. Kesimpulan: file `1h` dapat dipercaya untuk periode itu, dan yang rusak hanya file `1d`. Sebelum Juni 2025 baru dicocokkan sebagian, yaitu 23 bulan yang punya candle hilang (lihat butir 8). Situs harga lain (misalnya CoinMarketCap) tidak cocok dijadikan pembanding karena harganya rata-rata banyak bursa.
 
@@ -81,7 +81,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. File `15m` dan `4h` bel
 
 | # | Bagian | Pertanyaan utama | Data | Status |
 |---|---|---|---|---|
-| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Sedang dikerjakan (langkah 1 sampai 4 selesai) |
+| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Sedang dikerjakan (langkah 1 sampai 6 selesai) |
 | 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Belum |
 | 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Belum |
 | 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Belum |
@@ -111,6 +111,11 @@ Sementara, dari bagian 0 (belum selesai):
 - Di `15m`, `1h`, dan `4h` tidak ada lompatan `Open` terhadap `Close` sebelumnya yang lebih dari 1% (paling besar 0,57%), dihitung hanya antar candle yang berurutan.
 - File `1d` punya 128 lompatan lebih dari 1% (paling besar 13,29%), semuanya sesudah Juni 2025. Penyebabnya `Close` baris rusak terekam di awal hari (lihat masalah data nomor 1).
 - Candle ekstrem (10 return dan 10 rentang terbesar) cocok di resolusi lain: 17 dari 17 di `1h` (dengan gabungan `15m`), 17 dari 17 di `4h` (dengan gabungan `1h`), dan 12 dari 12 jam di `15m` (dengan `1h`). Ini membuktikan konsistensi antar-file, bukan kebenaran terhadap sumber luar.
+- File `1d` sama persis dengan resample `1h` pada 2.738 hari sebelum Juli 2025. Sejak Juli 2025 hanya 28 dari 258 hari yang sama, dan 215 hari punya selisih `Close` lebih dari 0,1% (paling besar 15,32% pada 5 Februari 2026). Hari pertama yang selisih `Close`-nya lebih dari 0,1% adalah 5 Juli 2025.
+- Sejak Juli 2025, volume `1d` rata-rata hanya 16,94% dari hasil resample `1h`, atau 6,83% kalau hanya dihitung pada 230 hari rusak.
+- Baris `1d` yang rusak diperkirakan berhenti merekam pada median 90 menit sesudah 00:00 UTC (persentil 10: 75 menit, persentil 90: 150 menit).
+- Pemeriksaan silang semua candle (setelah pembersihan), membandingkan 9 kolom angka dan `Close time`: resample `15m` ke `1h` sama persis dengan file `1h` pada 71.781 dari 71.781 jam, dan resample `1h` ke `4h` sama persis dengan file `4h` pada 17.958 dari 17.959 candle. Candle besar yang tidak penuh juga cocok (23 dari 23 di `1h`, 35 dari 36 di `4h`), jadi celah di ketiga file jatuh pada waktu yang sama.
+- Satu-satunya beda: `Open` candle `4h` 24 Maret 2023 12:00 adalah 28.079,99, sedangkan resample `1h` 28.080,00. Penyebabnya, file `4h` mengambil `Open` dari candle pertama yang ada transaksinya (berlaku di 17.959 dari 17.959 candle `4h`), sedangkan resample memakai candle datar bervolume nol pukul 12:00. Ini bukan kesalahan data, dan barisnya tidak diubah.
 
 ## Hal yang belum beres
 
@@ -132,8 +137,8 @@ Dikerjakan di `btc_fix.ipynb`. Tujuannya menjawab: apakah data bisa dipercaya, d
    - [Selesai diputuskan] Candle bervolume nol (14 di `15m`, 3 di `1h`): dipertahankan, karena itu candle datar tanpa transaksi yang sama persis dengan Binance. Informasinya dicatat di masalah data nomor 5. Diputuskan tidak menambahkan kolom penanda `tanpa_transaksi` (16 Desember 2026).
 3. **[Selesai] Cek candle hilang.** Keputusan: dibiarkan, tidak diisi. Kodenya ada di bagian "Cek Candle Hilang" (tiga sel). Saran untuk tahap berikutnya (belum diputuskan): hari yang kurang dari 24 candle ditandai dengan kolom jumlah candle; return per jam tidak dihitung melintasi celah.
 4. **[Selesai] Cek konsistensi internal.** High ≥ Open, Close, Low dan Low ≤ Open, Close, High. Tidak ada harga nol atau negatif. Tidak ada lonjakan harga yang tidak masuk akal. Keputusan: tidak ada baris yang dibuang atau diubah, dan candle ekstrem dipertahankan (16 Desember 2026). Kodenya ada di bagian "Cek Konsistensi" (tiga sel); hasilnya ada di Temuan.
-5. **[Belum] Bukti kerusakan file `1d`.** Bandingkan `1d` dengan resample `1h` hari demi hari: grafik volume bulanan, tabel hari dengan selisih Close >0,1%, dan contoh 10 Februari 2026 yang menunjukkan baris `1d` hanya mencakup sekitar 2 jam pertama. Catat bahwa sebelum Juli 2025 keduanya identik.
-6. **[Belum] Pemeriksaan silang antar-resolusi.** Resample `15m` ke `1h` dan `4h` ke `1h`, lalu hitung persentase yang sama dengan file `1h`.
+5. **[Selesai] Bukti kerusakan file `1d`.** Bandingkan `1d` dengan resample `1h` hari demi hari: grafik volume bulanan, tabel hari dengan selisih Close >0,1%, dan contoh 10 Februari 2026 yang menunjukkan baris `1d` hanya mencakup sekitar 2 jam pertama. Catat bahwa sebelum Juli 2025 keduanya identik. Keputusan: file `1d` tidak dipakai untuk analisis (16 Desember 2026). Kodenya ada di bagian "Kerusakan Dataset 1D" (lima sel); hasilnya ada di Temuan.
+6. **[Selesai] Pemeriksaan silang antar-resolusi.** Resample `15m` ke `1h` dan `1h` ke `4h` (file `4h` tidak bisa dipecah menjadi `1h`, jadi arahnya dibalik dari rencana awal), lalu hitung persentase yang sama dengan file aslinya. Keputusan: tidak ada baris yang dibuang atau diubah. Kodenya ada di bagian "Pemeriksaan Konsistensi antar Interval" (tiga sel); hasilnya ada di Temuan.
 7. **[Belum] Keputusan dan penyimpanan.** Data harian dibuat seluruhnya dari resample `1h` (bukan digabung dengan `1d`). Tambahkan kolom jumlah candle per hari sebagai penanda hari yang kurang dari 24 candle. Simpan hasil bersih ke `data/processed/` (misalnya `btc_1h_clean.csv` dan `btc_1d_from_1h.csv`).
 8. **[Belum] Penutup.** Ringkas berapa baris dibuang atau dikoreksi dan alasannya. Perbarui tabel status dan temuan di `Konteks.md`.
 
