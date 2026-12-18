@@ -64,7 +64,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, 
 ## Keputusan
 
 - Data harian dibuat dengan resample dari `1h`, bukan dari file `1d`. Keputusan ini sudah terbukti benar lewat pencocokan dengan data resmi Binance (lihat bagian masalah data).
-- Data bersih disimpan ke `data/processed/` supaya bisa dibaca dashboard.
+- Data bersih disimpan ke `data/processed/` supaya bisa dibaca dashboard. Isinya (18 Desember 2026): `btc_15m_clean.csv` (41,2 MB), `btc_1h_clean.csv` (10,5 MB), dan `btc_1d_from_1h.csv` (0,5 MB). Bagian 1 sampai 8 membaca file ini, bukan CSV mentah. `15m` ikut disimpan atas permintaan pengguna karena dipakai di bagian 6 dan dashboard. Kolom `Ignore` tidak disimpan. Data harian punya kolom tambahan `Jumlah candle 1h`.
 - Folder `data/` (termasuk `data/processed/`) ikut di-push ke GitHub, jadi `.gitignore` tidak lagi mengabaikannya. File terbesar `btc_15m_data_2018_to_2025.csv` sekitar 44 MB, masih di bawah batas 100 MB per file di GitHub. Pantau ukuran file di `data/processed/` supaya tidak melewati batas itu.
 - Dataset bersumber dari Kaggle `novandraanugrah/bitcoin-historical-datasets-2018-2024` (judul halamannya "BITCOIN Historical Datasets 2018-2026 Binance API").
 - Analisis dikerjakan ulang dari nol. Angka dari notebook lama tidak dipakai.
@@ -81,7 +81,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, 
 
 | # | Bagian | Pertanyaan utama | Data | Status |
 |---|---|---|---|---|
-| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Sedang dikerjakan (langkah 1 sampai 6 selesai) |
+| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
 | 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Belum |
 | 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Belum |
 | 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Belum |
@@ -101,7 +101,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, 
 
 ## Temuan
 
-Sementara, dari bagian 0 (belum selesai):
+Dari bagian 0 (selesai 18 Desember 2026). Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 0" di akhir `btc_fix.ipynb`.
 
 - Keempat file punya 12 kolom dengan nama dan urutan sama, tipe data sama (2 kolom datetime UTC, 8 float64, 2 int64), dan semuanya mulai 1 Januari 2018 00:00 UTC dengan `Open` yang sama (13.715,65).
 - Waktu akhir berbeda: `1d` 16 Maret 2026, `15m` 15 Maret 23:15, `1h` 15 Maret 21:00, `4h` 15 Maret 12:00 (belum menghitung baris terakhir yang tanggalnya kosong).
@@ -116,12 +116,14 @@ Sementara, dari bagian 0 (belum selesai):
 - Baris `1d` yang rusak diperkirakan berhenti merekam pada median 90 menit sesudah 00:00 UTC (persentil 10: 75 menit, persentil 90: 150 menit).
 - Pemeriksaan silang semua candle (setelah pembersihan), membandingkan 9 kolom angka dan `Close time`: resample `15m` ke `1h` sama persis dengan file `1h` pada 71.781 dari 71.781 jam, dan resample `1h` ke `4h` sama persis dengan file `4h` pada 17.958 dari 17.959 candle. Candle besar yang tidak penuh juga cocok (23 dari 23 di `1h`, 35 dari 36 di `4h`), jadi celah di ketiga file jatuh pada waktu yang sama.
 - Satu-satunya beda: `Open` candle `4h` 24 Maret 2023 12:00 adalah 28.079,99, sedangkan resample `1h` 28.080,00. Penyebabnya, file `4h` mengambil `Open` dari candle pertama yang ada transaksinya (berlaku di 17.959 dari 17.959 candle `4h`), sedangkan resample memakai candle datar bervolume nol pukul 12:00. Ini bukan kesalahan data, dan barisnya tidak diubah.
+- Data harian dari resample `1h` berisi 2.996 hari (1 Januari 2018 sampai 15 Maret 2026), tanpa hari kosong. Ada 29 hari dengan candle `1h` kurang dari 24: 28 hari karena candle hilang pada 2018–2023 (paling sedikit 1 candle, pada 2018), dan 15 Maret 2026 yang baru berisi 23 jam karena data berakhir pukul 22:00 UTC. Keputusan pengguna (18 Desember 2026): 15 Maret 2026 tetap dipakai, karena hanya kurang 1 jam dan 28 hari lain juga kurang dari 24 candle. Bedanya, jam 23:00 yang kurang di hari itu tidak ada karena data berakhir (bukan karena tidak ada transaksi), jadi volumenya sedikit lebih kecil dari yang sebenarnya.
+- Data bersih `15m` berisi 287.083 baris dan `1h` 71.781 baris (masing-masing 2 baris duplikat dibuang), tanpa nilai kosong dan tanpa `Open time` ganda. Ketiga file di `data/processed/` dibaca ulang setelah disimpan, dan isinya sama persis.
 
 ## Hal yang belum beres
 
 Sudah dibereskan pada 15 Desember 2026: slug Kaggle dan URL clone di `README.md`, bagian Cakupan Analisis, Struktur Folder, dan library (Streamlit) di `README.md`, serta `.gitignore` yang tidak lagi mengabaikan `data/`.
 
-- Folder `dashboard/` masih kosong (git tidak melacak folder kosong), dan `data/processed/` belum dibuat. Keduanya menunggu bagian 0 dan tahap dashboard.
+- Folder `dashboard/` masih kosong (git tidak melacak folder kosong) dan menunggu tahap dashboard. `data/processed/` sudah dibuat pada 18 Desember 2026 (langkah 7), tetapi belum di-commit.
 - `btc_fix.ipynb` masih membaca file `1d` pada sel pemuatan data. Itu wajar selama bagian 0 (untuk membuktikan kerusakannya), tetapi `1d` tidak boleh dipakai untuk analisis di bagian 1 dan seterusnya.
 - Nama arsip `bitcoin-historical-datasets-2018-2024.zip` (2018–2024) tidak sama dengan nama file CSV di dalamnya (2018_to_2025) dan rentang isinya (sampai Maret 2026). Cukup dicatat supaya tidak membingungkan saat mengutip sumber data.
 - File zip (sekitar 20 MB) ikut ter-push bersama CSV hasil ekstraknya, jadi isinya ganda. Kalau ingin repo lebih ringan, zip bisa dikeluarkan dari git.
@@ -139,7 +141,7 @@ Dikerjakan di `btc_fix.ipynb`. Tujuannya menjawab: apakah data bisa dipercaya, d
 4. **[Selesai] Cek konsistensi internal.** High ≥ Open, Close, Low dan Low ≤ Open, Close, High. Tidak ada harga nol atau negatif. Tidak ada lonjakan harga yang tidak masuk akal. Keputusan: tidak ada baris yang dibuang atau diubah, dan candle ekstrem dipertahankan (16 Desember 2026). Kodenya ada di bagian "Cek Konsistensi" (tiga sel); hasilnya ada di Temuan.
 5. **[Selesai] Bukti kerusakan file `1d`.** Bandingkan `1d` dengan resample `1h` hari demi hari: grafik volume bulanan, tabel hari dengan selisih Close >0,1%, dan contoh 10 Februari 2026 yang menunjukkan baris `1d` hanya mencakup sekitar 2 jam pertama. Catat bahwa sebelum Juli 2025 keduanya identik. Keputusan: file `1d` tidak dipakai untuk analisis (16 Desember 2026). Kodenya ada di bagian "Kerusakan Dataset 1D" (lima sel); hasilnya ada di Temuan.
 6. **[Selesai] Pemeriksaan silang antar-resolusi.** Resample `15m` ke `1h` dan `1h` ke `4h` (file `4h` tidak bisa dipecah menjadi `1h`, jadi arahnya dibalik dari rencana awal), lalu hitung persentase yang sama dengan file aslinya. Keputusan: tidak ada baris yang dibuang atau diubah. Kodenya ada di bagian "Pemeriksaan Konsistensi antar Interval" (tiga sel); hasilnya ada di Temuan.
-7. **[Belum] Keputusan dan penyimpanan.** Data harian dibuat seluruhnya dari resample `1h` (bukan digabung dengan `1d`). Tambahkan kolom jumlah candle per hari sebagai penanda hari yang kurang dari 24 candle. Simpan hasil bersih ke `data/processed/` (misalnya `btc_1h_clean.csv` dan `btc_1d_from_1h.csv`).
-8. **[Belum] Penutup.** Ringkas berapa baris dibuang atau dikoreksi dan alasannya. Perbarui tabel status dan temuan di `Konteks.md`.
+7. **[Selesai] Keputusan dan penyimpanan.** Data harian dibuat seluruhnya dari resample `1h` (bukan digabung dengan `1d`), dengan kolom `Jumlah candle 1h` sebagai penanda hari yang kurang dari 24 candle. Hasil bersih disimpan ke `data/processed/`: `btc_15m_clean.csv`, `btc_1h_clean.csv`, dan `btc_1d_from_1h.csv`. Kodenya ada di bagian "Keputusan dan Penyimpanan" (tiga sel); hasilnya ada di Temuan.
+8. **[Selesai] Penutup.** Ditulis sebagai lima sel markdown "Kesimpulan Bagian 0" di akhir `btc_fix.ipynb`. Isinya: jawaban dua pertanyaan bagian 0, tabel baris sebelum dan sesudah pembersihan (6 baris dibuang, 3 tanggal diisi, tidak ada harga atau volume yang diubah), kerusakan `1d`, hal yang dibiarkan apa adanya, pemeriksaan silang, catatan untuk bagian 1–8, keterbatasan, dan hal yang belum diputuskan.
 
 Belum diputuskan: apakah pencocokan dengan data resmi Binance (yang sudah dilakukan untuk `1h` Juni 2025–Maret 2026) ikut dimasukkan ke notebook, atau cukup tercatat di bagian masalah data di atas.

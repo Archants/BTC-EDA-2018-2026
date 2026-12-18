@@ -54,7 +54,8 @@ Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashb
 
 ```
 .
-├── data/                  # dataset CSV mentah (ikut di-push); hasil olahan di data/processed/
+├── data/                  # dataset CSV mentah (ikut di-push)
+│   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv
 ├── dashboard/             # dashboard Streamlit (belum dikerjakan)
 ├── btc_fix.ipynb          # notebook baru (dalam pengerjaan)
 ├── btc_eda_all.ipynb      # notebook lama (referensi)
