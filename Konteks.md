@@ -1,6 +1,6 @@
 # Konteks Proyek
 
-Terakhir diperbarui: 18 Desember 2026
+Terakhir diperbarui: 20 Desember 2026
 
 ## Tujuan
 
@@ -83,7 +83,7 @@ Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, 
 |---|---|---|---|---|
 | 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
 | 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
-| 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Belum |
+| 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Selesai (20 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
 | 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Belum |
 | 4 | Volatilitas | Apakah BTC makin stabil? Apakah volatilitas tinggi datang beruntun? | harian, 1h | Belum |
 | 5 | Volume dan taker | Apakah tekanan beli taker mendahului pergerakan harga, atau hanya bersamaan? | 1h, harian | Belum |
@@ -147,7 +147,26 @@ Dari bagian 1 (selesai 18 Desember 2026). Kesimpulannya untuk pembaca ada di bag
 - Hanya dua kejadian, jadi deskriptif saja. Halving tidak dipakai untuk menentukan fase atau sebagai sinyal di bagian 7.
 - Rumusan yang disetujui pengguna untuk kesimpulan: tidak terlihat pola yang konsisten antara tanggal halving dan pergerakan harga sesudahnya, dan jumlah kejadiannya terlalu sedikit untuk menyimpulkan ada atau tidaknya pengaruh.
 
+Dari bagian 2 (selesai 20 Desember 2026). Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 2" di akhir `btc_fix.ipynb`.
+
+- Return harian (header 1): 2.996 nilai. Gabungan seluruhnya +430,41%, sama dengan `Close` terakhir dibagi `Open` 1 Januari 2018.
+- Hari naik 1.527 (50,97%), hari turun 1.469 (49,03%), tanpa hari tetap. Rata-rata besar return pada hari naik 2,36% dan pada hari turun 2,22%.
+- Simple return: rata-rata +0,116%, median +0,047%, simpangan baku 3,43% per hari. Rata-rata log return +0,056%.
+- Return terbesar +19,54% (8 Februari 2021), terkecil −39,50% (12 Maret 2020, `Close` 7.934,52 menjadi 4.800,00).
+- Return per tahun kalender (header 2): 2018 −73,00%, 2019 +94,31%, 2020 +301,98%, 2021 +59,79%, 2022 −64,21%, 2023 +155,61%, 2024 +121,31%, 2025 −6,33%, dan 2026 (tahun berjalan, 74 hari) −17,00%. Dari 8 tahun penuh, 5 naik dan 3 turun, median +77,05%. Hasilnya cocok dengan gabungan return harian per tahun.
+- Return total +430,41% (5,30 kali) dalam 2.996 hari. CAGR (365 hari) +22,54% per tahun, atau +26,07% kalau dihitung sampai 31 Desember 2025 (2.922 hari). CAGR jauh di bawah median return tahunan karena dua tahun turun dalam (2018 dan 2022).
+- Return per bulan (header 3, deskriptif tanpa uji): 99 bulan, Maret 2026 bulan berjalan (15 hari). Dari 98 bulan penuh, 50 naik (51,0%) dan 48 turun. Median +0,24%, simpangan baku 19,67%. Terbaik Mei 2019 (+60,78%), terburuk Juni 2022 (−37,29%). Naik lebih dari 20% pada 19 bulan, turun lebih dari 20% pada 6 bulan (batas 30%: 11 dan 4). Hasilnya cocok dengan gabungan return harian per bulan.
+- Median per bulan kalender berkisar −11,67% (November) sampai +12,42% (Juli), tetapi selisih terbesar dan terkecil di bulan yang sama 20,92 sampai 96,21 poin persen. Setiap bulan kalender punya tahun naik dan tahun turun. Tidak ada klaim pola musiman (keputusan C).
+- Distribusi log return harian (header 4): rata-rata +0,056%, simpangan baku 3,479%, skewness −1,136, excess kurtosis 17,582. Jarque-Bera 39.235,3 (p-value tercetak 0), jadi tidak normal. Tanpa 12 Maret 2020: skewness −0,156, excess kurtosis 3,905 (kemiringan hampir seluruhnya dari satu hari itu, ekor gemuk tetap ada).
+- Dibanding distribusi normal dengan rata-rata dan simpangan baku yang sama: gerak lebih dari 5% lebih jarang (turun 175 lawan 219, naik 166 lawan 232,6), 78,3% hari dalam ±1 simpangan baku (normal 68,3%). Gerak lebih dari 10% lebih sering (turun 35 lawan 5,768, naik 26 lawan 6,384). Lebih dari 4 simpangan baku 14 hari (normal 0,19), lebih dari 5 simpangan baku 3 hari (normal 0,0017). 12 Maret 2020 berjarak −14,5 simpangan baku. Ini dipakai sebagai alasan VaR dan CVaR di bagian 3 tidak boleh hanya mengandaikan distribusi normal.
+- Hari ekstrem (header 5, simple return): 10 hari terbaik semuanya di fase bull (satu bull terpotong), 10 hari terburuk semuanya di fase bear (satu bear sementara). Sebagian karena cara fase ditentukan. Hari terbaik hanya 2018–2022, tidak ada sesudah 28 Februari 2022. Hari terburuk 2018–2026, termasuk 5 Februari 2026 (−14,02%).
+- Kedekatan: 4 dari 10 hari terbaik terjadi dalam 30 hari dari salah satu hari terburuk (2 dalam 7 hari), sedangkan kalau dipilih acak rata-ratanya 1,8 (18,5% hari dekat dengan hari terburuk). Pasangan terdekat 12 Maret 2020 (−39,50%) dan 13 Maret 2020 (+16,22%). Belum diuji, hanya isyarat pengelompokan untuk bagian 4.
+- Tanpa N hari terbaik (eksperimen pikiran, tanpa biaya): beli dan tahan +430,41%. Tanpa 5, 10, 20, 30 hari terbaik: +143,70%, +30,50%, −56,70%, −84,12%. Tanpa hari terburuk: +1.672,79%, +3.579,69%, +12.513,55%, +37.142,92%. Tanpa keduanya: +714,52%, +805,35%, +929,79%, +1.014,68%. Pada N = 10, 1.000 USDT menjadi 5.304,12 (beli dan tahan), 1.305,02 (tanpa terbaik, CAGR +3,30%), 36.796,94 (tanpa terburuk, CAGR +55,15%), dan 9.053,46 (tanpa keduanya, CAGR +30,79%). 10 hari = 0,33% dari 2.996 hari.
+- Catatan untuk bagian berikutnya (dari kesimpulan bagian 2): VaR dan CVaR di bagian 3 harus menyertakan perhitungan historis, bukan hanya distribusi normal. Bagian 4 menguji apakah hari ekstrem dan volatilitas tinggi berkelompok. Bagian 7 memakai beli dan tahan sejak `Open` 1 Januari 2018 (+430,41%, CAGR +22,54%, tanpa biaya) sebagai pembanding.
+
 ## Hal yang belum beres
+
+- **Kernel `env_general` di luar VS Code crash saat numpy melakukan perkalian matriks** (ditemukan 20 Desember 2026, kode Windows `0xc06d007f`). Akibatnya semua grafik matplotlib ikut crash dan kernel mati. Penyebabnya layer threading MKL bawaan (`INTEL`). Dengan `MKL_THREADING_LAYER=TBB` atau `SEQUENTIAL` semuanya normal. File `conda-meta/state` environment itu sudah mengatur `TBB` (diubah 19 Desember 2026 pukul 22.22, setelah `openjdk` dipasang pukul 21.51), tetapi pengaturan itu hanya berlaku lewat `conda activate`, sedangkan kernel Jupyter menjalankan `python.exe` langsung. Di VS Code notebook berjalan normal (Run All pengguna pada 20 Desember 2026 tanpa error, termasuk semua grafik), jadi masalah ini hanya muncul kalau kernel dijalankan dari terminal tanpa aktivasi, misalnya lewat `nbclient`. Untuk itu jalankan dengan `MKL_THREADING_LAYER=TBB`.
 
 Sudah dibereskan pada 15 Desember 2026: slug Kaggle dan URL clone di `README.md`, bagian Cakupan Analisis, Struktur Folder, dan library (Streamlit) di `README.md`, serta `.gitignore` yang tidak lagi mengabaikan `data/`.
 
@@ -214,3 +233,40 @@ Keputusan pengguna (18 Desember 2026):
 - **B. Ambang utama: 20%.** Ambang ini ditetapkan sebelum melihat hasil. Karena BTC sangat bergejolak, 20% bisa menghasilkan banyak fase pendek, dan ini ditampilkan apa adanya lalu dibandingkan dengan 30% dan 50% di uji kepekaan (langkah 6).
 - **C. Langkah 7 (MA200) dan 8 (halving) dikerjakan.** Tanggal halving diambil dari sumber yang bisa dicek, bukan dari ingatan, dan sumbernya dicatat di notebook.
 - **D. Tabel fase disimpan** ke `data/processed/` untuk dashboard.
+
+## Rencana pengerjaan bagian 2 (return)
+
+Dikerjakan di `btc_fix.ipynb`, di bawah kesimpulan bagian 1, dengan judul `# Bagian 2: Return`. Pertanyaannya: berapa return per tahun, dan berapa yang tersisa tanpa 10 hari terbaik. Bagian ini membahas besar return. Drawdown, VaR, CVaR, Sharpe, dan Sortino masuk bagian 3, sedangkan volatilitas dan pengelompokannya masuk bagian 4.
+
+Data: `data/processed/btc_1d_from_1h.csv`, kolom `Open` dan `Close` harian (UTC), 1 Januari 2018 sampai 15 Maret 2026 (2.996 hari). Return harian dihitung dari `Close` hari ini terhadap `Close` kemarin. Hari dengan candle `1h` kurang dari 24 tetap dipakai sesuai keputusan bagian 0. Tabel fase bagian 1 (`btc_fase_pasar.csv`) boleh dipakai sebagai keterangan.
+
+Pembagian header (disetujui 20 Desember 2026):
+
+| Header | Judul | Langkah |
+|---|---|---|
+| 1 | Return Harian | 1 |
+| 2 | Return per Tahun | 2 |
+| 3 | Return per Bulan | 3 |
+| 4 | Distribusi Return | 4 |
+| 5 | Hari Terbaik dan Terburuk | 5 dan 6 |
+| 6 | Kesimpulan Bagian 2 | 7 |
+
+1. (Header 1) **[Selesai] Return harian.** Hitung simple return dan log return harian. Statistik deskriptif: jumlah hari, rata-rata, median, simpangan baku harian, persentase hari naik, hari turun, dan hari tanpa perubahan, serta return terbesar dan terkecil beserta tanggalnya. Label naik dan turun harus benar (`Close` > `Close` kemarin berarti naik), karena notebook lama membaliknya.
+2. (Header 2) **[Selesai] Return per tahun.** Return tiap tahun kalender = `Close` akhir tahun / `Close` akhir tahun sebelumnya − 1. Tahun 2026 ditandai sebagai tahun berjalan (sampai 15 Maret). Tambahkan return total seluruh periode dan CAGR (disetahunkan dengan 365 hari). Grafik batang return per tahun.
+3. (Header 3) **[Selesai] Return per bulan.** Tabel atau heatmap tahun × bulan. Kalau dibahas apakah ada bulan yang cenderung naik atau turun, harus diuji signifikansinya dengan koreksi pengujian berganda (lihat keputusan C).
+4. (Header 4) **[Selesai] Distribusi return.** Histogram return harian dibanding distribusi normal dengan rata-rata dan simpangan baku yang sama, QQ plot, skewness, dan kurtosis. Hitung jumlah hari dengan return di atas ±5% dan ±10% dibanding perkiraan distribusi normal, untuk menunjukkan ekor gemuk. Uji normalitas (misalnya Jarque-Bera).
+5. (Header 5) **[Selesai] Hari terbaik dan terburuk.** Daftar 10 hari terbaik dan 10 hari terburuk dengan tanggal, return, dan fase pasar (ambang 20%) saat itu. Lihat apakah hari-hari ekstrem itu berdekatan, misalnya berapa hari terbaik yang terjadi dalam 30 hari dari hari terburuk.
+6. (Header 5) **[Selesai] Tanpa N hari terbaik.** Return kumulatif seluruh periode kalau hari-hari terbaik dilewatkan (return hari itu dianggap 0), dibanding beli dan tahan. Bandingkan juga tanpa hari terburuk dan tanpa keduanya. Ini eksperimen pikiran, bukan strategi: hari terbaik hanya diketahui setelah terjadi. Biaya transaksi tidak dihitung di sini, karena tidak ada transaksi yang benar-benar terjadi. Strategi sungguhan diuji di bagian 7.
+7. (Header 6) **[Selesai] Penutup bagian 2.** Jawaban pertanyaan utama dengan angka dari output, keterbatasan, dan pembaruan tabel status serta temuan di `Konteks.md`.
+
+Keterbatasan yang perlu disebut di bagian ini:
+- Return dihitung dari harga dalam USDT di satu bursa, tanpa biaya transaksi.
+- Delapan tahun data mencakup sedikit siklus besar, jadi return per tahun tidak bisa dipakai untuk memperkirakan return tahun berikutnya.
+- Hari kalender UTC dipakai sebagai batas hari, padahal BTC diperdagangkan terus-menerus. Return harian bisa sedikit berbeda kalau batas harinya diganti.
+- Tahun 2026 hanya berisi 74 hari dan 15 Maret 2026 hanya 23 jam.
+
+Keputusan pengguna (20 Desember 2026):
+- **A. Jenis return:** simple return untuk return tahunan dan kumulatif, log return untuk distribusi.
+- **B. Dasar return 2018:** `Open` 1 Januari 2018 (13.715,65), karena `Close` 31 Desember 2017 tidak ada di data. Berlaku juga untuk return harian hari pertama.
+- **C. Return per bulan:** hanya deskriptif, tanpa klaim pola. Januari dan Februari punya 9 sampel (2018–2026), Maret sampai Desember 8 sampel penuh.
+- **D. Nilai N:** 5, 10, 20, dan 30, dengan N = 10 sebagai angka utama. Dibandingkan juga tanpa hari terburuk dan tanpa keduanya.
