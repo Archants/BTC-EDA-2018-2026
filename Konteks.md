@@ -1,272 +1,54 @@
-# Konteks Proyek
+# Konteks Kerja
 
-Terakhir diperbarui: 20 Desember 2026
+Terakhir diperbarui: 22 Desember 2026
 
-## Tujuan
+Hanya berisi hal yang dibutuhkan untuk tugas berikutnya. Informasi tetap tentang proyek ada di `CLAUDE.md`. Keputusan dan temuan dari bagian yang sudah selesai ada di `Histori.md`.
 
-Mengulang EDA Bitcoin dari awal dengan analisis yang lebih dalam daripada notebook lama, lalu menyajikan hasilnya dalam dashboard.
-
-1. **Analisis** di `btc_fix.ipynb` (tahap sekarang)
-2. **Dashboard** Streamlit di `dashboard/` (setelah analisis selesai)
-
-Repo: https://github.com/Archants/BTC-EDA-2018-2026
-
-## Dataset
-
-Candlestick BTC/USDT dari Kaggle, di folder `data/`. Nama file menyebut 2018–2025, tetapi isinya sampai pertengahan Maret 2026.
-
-| File | Baris | Candle terakhir | Candle hilang |
-|---|---|---|---|
-| `btc_15m_data_2018_to_2025.csv` | 287.085 | 2026-03-15 23:15 | 532 |
-| `btc_1h_data_2018_to_2025.csv` | 71.783 | 2026-03-15 21:00 | 122 |
-| `btc_4h_data_2018_to_2025.csv` | 17.961 | 2026-03-15 12:00 | 16 |
-| `btc_1d_data_2018_to_2025.csv` | 2.997 | 2026-03-16 | 0 |
-
-Kolom: `Open time`, `Open`, `High`, `Low`, `Close`, `Volume` (BTC), `Close time`, `Quote asset volume` (USDT), `Number of trades`, `Taker buy base asset volume`, `Taker buy quote asset volume`, `Ignore` (selalu 0).
-
-## Masalah data yang sudah ditemukan
-
-1. **File `1d` rusak sejak Juli 2025.** Tanggalnya lengkap, tetapi volume dan harga tidak mencakup satu hari penuh. Contoh rata-rata volume harian:
-
-   | Bulan | File `1d` | Resample dari `1h` |
-   |---|---|---|
-   | Jun 2025 | 14.252 | 14.252 |
-   | Okt 2025 | 1.050 | 23.235 |
-   | Feb 2026 | 2.392 | 29.925 |
-
-   Harga close berbeda lebih dari 0,1% pada 216 dari 259 hari (Juli 2025–Maret 2026), paling jauh 15,3% (5 Februari 2026). Sebelum Juli 2025 close kedua file cocok. Angka ini dihitung terhadap data resmi Binance, dan sedikit berbeda dari catatan awal (215 hari, 13%) yang dihitung terhadap resample `1h`.
-
-   **Terverifikasi (15 Desember 2026).** Baris `1d` yang rusak hanya mencakup awal setiap hari, sedangkan Open masih benar. **Dikoreksi (16 Desember 2026):** catatan sebelumnya menyebut High, Low, dan volume sama persis dengan dua jam pertama di file `1h`, padahal tidak selalu begitu. Pada 128 hari yang diikuti lompatan harga lebih dari 1% di `1d`, High sama pada 99 hari, Low pada 98 hari, dan volume tidak pernah sama persis. Berdasarkan volume kumulatif `15m`, baris rusak kebanyakan berhenti sekitar 1 sampai 2,5 jam setelah 00:00 UTC (perkiraan). Contoh 10 Februari 2026: Low di file `1d` 69.743,80 padahal Low sebenarnya 67.800 (pukul 14:00 UTC), Close 70.426 padahal sebenarnya 68.841,29, dan volume 1.148,5 BTC padahal sebenarnya 20.373,8 BTC. Median volume file `1d` sejak Juli 2025 hanya sekitar 5,9% dari volume sebenarnya (rata-ratanya 16,9% karena ada hari yang utuh). Tidak semua hari sejak Juli 2025 rusak: dibandingkan dengan resample `1h`, 230 dari 258 hari berbeda, sedangkan 28 hari sama persis, yaitu 1–4 Juli dan 24 hari pada September 2025. Penyebab di sumber data tidak diketahui.
-
-2. **Baris duplikat di `15m`, `1h`, dan `4h`** (file `1d` tidak punya). Masing-masing file punya dua timestamp ganda (empat baris) pada Juli 2018: `1h` 7 Juli 00:00 dan 01:00, `4h` 6 Juli 00:00 dan 04:00, `15m` 7 Juli 06:00 dan 06:15. Di setiap pasangan, satu baris berharga ±6.600 (sesuai harga Juli 2018) dan satu lagi ±107.000–109.000. **Terverifikasi (16 Desember 2026):** baris berharga ±107.000 persis sama (Open, High, Low, Close, Volume) dengan candle asli Binance pada 4 Juli 2025, yaitu `1h` pukul 20:00 dan 21:00, `4h` pukul 08:00 dan 12:00, `15m` pukul 23:00 dan 23:15. Candle 4 Juli 2025 itu juga masih ada di masing-masing file dengan tanggal yang benar. Jadi baris ±107.000 adalah salinan dengan tanggal salah (2018, seharusnya 2025), bukan data baru. Keputusan: buang keenam baris itu dan pertahankan baris ±6.600.
-3. **Baris tanpa tanggal:** satu baris di masing-masing file `15m`, `1h`, dan `4h`, semuanya di baris paling akhir. `Open time` dan `Close time` kosong, kolom lain terisi. **Terverifikasi (16 Desember 2026):** ketiganya candle asli. Open, High, Low, Close, Volume, dan jumlah transaksinya sama persis dengan arsip Binance untuk 15 Maret 2026 pukul 23:30 (`15m`), 22:00 (`1h`), dan 16:00 (`4h`). Baris itu sudah kosong di zip Kaggle. Penyebabnya tidak diketahui. Jadi candle terakhir sebenarnya lebih baru satu candle daripada yang tertulis di tabel Dataset. Keputusan: tanggalnya diisi dengan waktu di atas, dan kodenya ada di `btc_fix.ipynb` bagian 0 (file CSV mentah tidak diubah).
-4. **Candle hilang:** 532 di `15m` (30 periode), 122 di `1h` (27 periode, 28 hari), 16 di `4h` (8 periode), 0 di `1d`; semuanya pada 2018–2021 kecuali sedikit pada 2023. **Diperiksa (16 Desember 2026):** jam yang hilang di `1h` juga tidak punya candle `15m`. Pada 28 hari yang candle `1h`-nya kurang dari 24, Open, High, Low, Close, dan Volume hasil resample sama persis dengan file `1d`, jadi tidak ada transaksi tercatat di jam yang hilang. Arsip Binance juga tidak punya candle pada waktu itu, kecuali satu (`1h` dan `15m` 2020-12-21 14:00, candle datar bervolume nol). Semua 8 periode di `4h` didahului candle yang terpotong. Penyebabnya belum diperiksa.
-5. **Candle bervolume nol:** 14 di `15m` dan 3 di `1h`, tidak ada di `4h` dan `1d`. Semuanya candle datar (Open = High = Low = Close, jumlah transaksi 0). **Terverifikasi (16 Desember 2026):** harga datarnya sama dengan `Close` candle sebelumnya, dan arsip resmi Binance mencatat candle yang sama persis (volume 0, transaksi 0). Jadi ini periode tanpa transaksi di bursa (kemungkinan maintenance atau gangguan), bukan kesalahan data. Tiap periode diikuti candle yang hilang (juga tidak ada di Binance): di `15m`, candle berikutnya baru muncul pukul 22:15 (2019), 05:00 (2021), dan 14:00 (2023). Candle terakhir tiap periode termasuk candle berdurasi tidak penuh (butir 7). Rinciannya:
-
-   | File | Waktu (UTC) | Harga datar |
-   |---|---|---|
-   | `1h` | 2019-06-07 21:00 | 7.930,85 |
-   | `1h` | 2021-02-11 03:00 | 44.582,07 |
-   | `1h` | 2023-03-24 12:00 | 28.080,00 |
-   | `15m` | 2019-06-07 20:15 sampai 21:00 (4 candle) | 7.930,85 |
-   | `15m` | 2021-02-11 02:30 sampai 03:30 (5 candle) | 44.582,07 |
-   | `15m` | 2023-03-24 11:30 sampai 12:30 (5 candle) | 28.080,00 |
-
-   Keputusan: baris dipertahankan, tidak dibuang dan tidak diubah. Dampaknya pada resample harian nol (total volume tetap, harga sama dengan close sebelumnya). Dampaknya ada di analisis per jam atau per menit: return candle itu otomatis 0, sehingga perlu diingat di bagian 4 (volatilitas) dan 6 (pola waktu), dan disebut sebagai keterbatasan. Jumlahnya sangat kecil (3 dari ±72.000 jam).
-6. **Format waktu:** `Open time` punya spasi di akhir, dan file `1d` memakai akhiran `UTC`.
-7. **Candle berdurasi tidak penuh:** `Close time` tidak sama dengan `Open time` + interval - 1 ms pada 13 baris di `15m`, 12 di `1h`, dan 20 di `4h`, semuanya antara 2018 dan 2023. Yang terpendek hanya 1 detik (`15m`), sekitar 15 detik (`1h`), dan sekitar 58 detik (`4h`). Penyebabnya belum diperiksa, dugaannya perdagangan berhenti di tengah candle (candle sebelum tiap celah `4h` terpotong, dan candle bervolume nol 24 Maret 2023 ditutup pukul 12:39:41). **Keputusan (18 Desember 2026):** barisnya dibiarkan apa adanya dan dicatat sebagai keterbatasan di bagian 6. Dampaknya pada data harian kecil, karena harga diambil dari candle pertama dan terakhir dan volume dijumlahkan.
-8. **Beberapa baris berbeda dari arsip Binance yang sekarang** (diperiksa 16 Desember 2026, hanya pada 23 bulan yang punya candle hilang). (a) 9–11 Februari 2018: arsip memakai waktu yang bergeser (misalnya 09:28:14), jadi 42 baris `1h` dan 80 baris `15m` tidak punya pasangan waktu yang sama. (b) 2020-12-21 13:15–13:45: CSV berisi transaksi, sedangkan arsip mencatat candle datar bervolume nol sejak 13:30. (c) Nilai berbeda pada 2 baris `4h`, 5 baris `1h`, dan 12 baris `15m`. File `1d` cocok dengan resample `1h` pada hari bercelah, jadi data Kaggle konsisten di dalamnya. Penyebab beda dengan arsip tidak diketahui. **Diukur ulang (18 Desember 2026)** pada 23 bulan yang sama: (a) total volume `15m` pada 9–11 Februari 2018 sama di kedua sisi (31.061,59 BTC), di `1h` selisih 7,72 BTC; (b) pada 21 Desember 2020 volume candle `1h` pukul 13:00 berbeda 855 BTC (30%), `High` 0,48%, `Close` 0,15%, dan arsip punya satu candle datar bervolume nol pukul 14:00 yang tidak ada di CSV; (c) selisih harga di bawah 0,6% per candle, dan selisih volume umumnya 0,1–7 BTC (beberapa candle `15m` sampai 128–147 BTC). Dari 696 hari pada 23 bulan itu, 7 hari berbeda dari resample `1h` arsip, tetapi ketujuhnya cocok dengan candle harian resmi Binance: `Close`, `High`, dan `Low` sama persis, dan volume sama persis pada 5 hari (dua hari lain selisih 0,0012% dan 0,0006%). Arsip `1h` hari ini justru tidak konsisten dengan arsip `1d`-nya sendiri. Hanya 23 bulan itu yang dibandingkan, bulan lain sebelum Juni 2025 belum. **Keputusan (18 Desember 2026):** dibiarkan apa adanya dan dicatat sebagai keterbatasan. Dampak ke data harian tidak ada, dan ke analisis per jam atau per 15 menit sangat kecil (5 dari 16.582 jam berbeda nilainya).
-
-Pemeriksaan silang antara `1h` dan `1d` sudah dilakukan. Pada 18 Desember 2026, `15m` dan `4h` juga dicocokkan dengan `1h` (langkah 6 bagian 0), dan hasilnya konsisten.
-
-**Verifikasi file `1h` ke data resmi Binance (15 Desember 2026).** Pembanding: arsip publik Binance (`data.binance.vision`, `BTCUSDT-1h` dan `BTCUSDT-1d` per bulan, checksum SHA-256 cocok), yaitu sumber asli dataset Kaggle ini. Periode Juni 2025–15 Maret 2026 (6.910 jam): Open, High, Low, Close, Volume, dan jumlah transaksi sama persis 100%, tanpa jam hilang atau berlebih. Resample `1h` juga sama persis dengan candle harian resmi Binance pada 257 hari penuh. Kesimpulan: file `1h` dapat dipercaya untuk periode itu, dan yang rusak hanya file `1d`. Sebelum Juni 2025 baru dicocokkan sebagian, yaitu 23 bulan yang punya candle hilang (lihat butir 8). Situs harga lain (misalnya CoinMarketCap) tidak cocok dijadikan pembanding karena harganya rata-rata banyak bursa.
-
-## Keputusan
-
-- Data harian dibuat dengan resample dari `1h`, bukan dari file `1d`. Keputusan ini sudah terbukti benar lewat pencocokan dengan data resmi Binance (lihat bagian masalah data).
-- Data bersih disimpan ke `data/processed/` supaya bisa dibaca dashboard. Isinya (18 Desember 2026): `btc_15m_clean.csv` (41,2 MB), `btc_1h_clean.csv` (10,5 MB), dan `btc_1d_from_1h.csv` (0,5 MB). Bagian 1 sampai 8 membaca file ini, bukan CSV mentah. Bagian 1 menambahkan `btc_fase_pasar.csv` (tabel fase bull dan bear pada ambang 20%, 44 baris, 6,1 KB). `15m` ikut disimpan atas permintaan pengguna karena dipakai di bagian 6 dan dashboard. Kolom `Ignore` tidak disimpan. Data harian punya kolom tambahan `Jumlah candle 1h`.
-- Folder `data/` (termasuk `data/processed/`) ikut di-push ke GitHub, jadi `.gitignore` tidak lagi mengabaikannya. Pengecualian: file `data/*.zip` diabaikan (18 Desember 2026). File terbesar `btc_15m_data_2018_to_2025.csv` sekitar 44 MB, masih di bawah batas 100 MB per file di GitHub. Pantau ukuran file di `data/processed/` supaya tidak melewati batas itu.
-- Dataset bersumber dari Kaggle `novandraanugrah/bitcoin-historical-datasets-2018-2024` (judul halamannya "BITCOIN Historical Datasets 2018-2026 Binance API").
-- Analisis dikerjakan ulang dari nol. Angka dari notebook lama tidak dipakai.
-- Candle bervolume nol di `15m` dan `1h` dipertahankan apa adanya (periode tanpa transaksi di Binance, bukan kesalahan data). Informasinya dicatat di masalah data nomor 5 (16 Desember 2026).
-- Baris tanpa tanggal di `15m`, `1h`, dan `4h` tidak dibuang. `Open time` dan `Close time`-nya diisi dari hasil pencocokan dengan arsip resmi Binance (16 Desember 2026). `Close time` = `Open time` + panjang interval − 1 milidetik.
-
-## Kesalahan di notebook lama
-
-- Label naik/turun terbalik: `Open - Close > 0` diberi label "Naik", padahal artinya harga turun.
-- Bagian PACF mencetak nilai ACF.
-- Sumber datanya file `1d` yang rusak.
-
-## Rencana analisis
+## Status
 
 | # | Bagian | Pertanyaan utama | Data | Status |
 |---|---|---|---|---|
-| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
-| 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Selesai (18 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
-| 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Selesai (20 Desember 2026), kesimpulan di akhir `btc_fix.ipynb` |
-| 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Belum |
+| 0 | Pengecekan dan pembersihan | Apakah data bisa dipercaya? Apakah keempat file konsisten? | semua | Selesai (18 Des 2026) |
+| 1 | Harga dan siklus | Kapan bull dan bear market terjadi, dan berapa lama? | harian | Selesai (18 Des 2026) |
+| 2 | Return | Berapa return per tahun? Berapa sisanya tanpa 10 hari terbaik? | harian | Selesai (20 Des 2026) |
+| 3 | Risiko | Sedalam apa drawdown dan berapa lama pulihnya? Berapa VaR, CVaR, Sharpe, dan Sortino? | harian | Selesai (22 Des 2026) |
 | 4 | Volatilitas | Apakah BTC makin stabil? Apakah volatilitas tinggi datang beruntun? | harian, 1h | Belum |
 | 5 | Volume dan taker | Apakah tekanan beli taker mendahului pergerakan harga, atau hanya bersamaan? | 1h, harian | Belum |
 | 6 | Pola waktu | Jam dan hari apa yang paling aktif? Apakah polanya signifikan? | 15m, 1h | Belum |
 | 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? | harian | Belum |
 | 8 | Kesimpulan | Apa lima temuan utama dan keterbatasannya? | – | Belum |
 
-"Harian" berarti hasil resample dari `1h`.
+Kesimpulan untuk pembaca dari bagian yang selesai ada di akhir masing-masing bagian di `btc_fix.ipynb`. Kesimpulan bagian 3 ada di sel 184–187.
 
-## Keterbatasan yang perlu disebut dalam analisis
+## Tugas berikutnya
 
-- Volume tampaknya berasal dari satu bursa, jadi tidak mewakili seluruh pasar.
-- Jumlah siklus pasar dalam data hanya sedikit, sehingga tidak cukup untuk menyimpulkan bahwa pola akan terulang.
-- Harga dalam USDT, bukan USD.
+Bagian 4 (volatilitas). Rencananya belum dibuat: susun dulu rencana dan pembagian header, lalu minta persetujuan pengguna sebelum menulis kode (seperti bagian 1–3).
 
-## Temuan
+Yang masih menggantung:
+- Usulan perbaikan label tabel episode drawdown di bagian 3 header 2 (judul kolom "Median total durasi", catatan bahwa kelompok −10%/−20%/−50% bertumpuk, label peringkat untuk indeks tabel 5 episode terdalam, opsi rentang terpisah) belum dijawab pengguna dan belum dikerjakan.
+- Bagian 3 disusun dengan menyisipkan sel yang diuji di mini-notebook (sel 164–183, execution count 64–72) dan sel kesimpulan (184–187). Notebook belum dijalankan ulang secara penuh setelah penyisipan. Sebaiknya pengguna menjalankan Run All di VS Code sebelum commit.
 
-Dari bagian 0 (selesai 18 Desember 2026). Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 0" di akhir `btc_fix.ipynb`.
+## Catatan dari bagian sebelumnya untuk bagian berikutnya
 
-- Keempat file punya 12 kolom dengan nama dan urutan sama, tipe data sama (2 kolom datetime UTC, 8 float64, 2 int64), dan semuanya mulai 1 Januari 2018 00:00 UTC dengan `Open` yang sama (13.715,65).
-- Waktu akhir berbeda: `1d` 16 Maret 2026, `15m` 15 Maret 23:15, `1h` 15 Maret 21:00, `4h` 15 Maret 12:00 (belum menghitung baris terakhir yang tanggalnya kosong).
-- Nilai kosong hanya ada di `Open time` dan `Close time`, satu baris di `15m`, `1h`, `4h`, yaitu baris terakhir. File `1d` tidak punya nilai kosong.
-- Baris terakhir itu candle asli. Pada 16 Desember 2026 dicek ulang terhadap arsip Binance: Open, High, Low, Close, Volume, dan jumlah transaksinya sama persis dengan 15 Maret 2026 pukul 22:00 (`1h`), 16:00 (`4h`), dan 23:30 (`15m`).
-- Tidak ada baris yang melanggar aturan OHLC dan tidak ada harga nol atau negatif di keempat file. File `1d` juga lolos, jadi cek ini tidak mendeteksi kerusakannya.
-- Di `15m`, `1h`, dan `4h` tidak ada lompatan `Open` terhadap `Close` sebelumnya yang lebih dari 1% (paling besar 0,57%), dihitung hanya antar candle yang berurutan.
-- File `1d` punya 128 lompatan lebih dari 1% (paling besar 13,29%), semuanya sesudah Juni 2025. Penyebabnya `Close` baris rusak terekam di awal hari (lihat masalah data nomor 1).
-- Candle ekstrem (10 return dan 10 rentang terbesar) cocok di resolusi lain: 17 dari 17 di `1h` (dengan gabungan `15m`), 17 dari 17 di `4h` (dengan gabungan `1h`), dan 12 dari 12 jam di `15m` (dengan `1h`). Ini membuktikan konsistensi antar-file, bukan kebenaran terhadap sumber luar.
-- File `1d` sama persis dengan resample `1h` pada 2.738 hari sebelum Juli 2025. Sejak Juli 2025 hanya 28 dari 258 hari yang sama, dan 215 hari punya selisih `Close` lebih dari 0,1% (paling besar 15,32% pada 5 Februari 2026). Hari pertama yang selisih `Close`-nya lebih dari 0,1% adalah 5 Juli 2025.
-- Sejak Juli 2025, volume `1d` rata-rata hanya 16,94% dari hasil resample `1h`, atau 6,83% kalau hanya dihitung pada 230 hari rusak.
-- Baris `1d` yang rusak diperkirakan berhenti merekam pada median 90 menit sesudah 00:00 UTC (persentil 10: 75 menit, persentil 90: 150 menit).
-- Pemeriksaan silang semua candle (setelah pembersihan), membandingkan 9 kolom angka dan `Close time`: resample `15m` ke `1h` sama persis dengan file `1h` pada 71.781 dari 71.781 jam, dan resample `1h` ke `4h` sama persis dengan file `4h` pada 17.958 dari 17.959 candle. Candle besar yang tidak penuh juga cocok (23 dari 23 di `1h`, 35 dari 36 di `4h`), jadi celah di ketiga file jatuh pada waktu yang sama.
-- Satu-satunya beda: `Open` candle `4h` 24 Maret 2023 12:00 adalah 28.079,99, sedangkan resample `1h` 28.080,00. Penyebabnya, file `4h` mengambil `Open` dari candle pertama yang ada transaksinya (berlaku di 17.959 dari 17.959 candle `4h`), sedangkan resample memakai candle datar bervolume nol pukul 12:00. Ini bukan kesalahan data, dan barisnya tidak diubah.
-- Data harian dari resample `1h` berisi 2.996 hari (1 Januari 2018 sampai 15 Maret 2026), tanpa hari kosong. Ada 29 hari dengan candle `1h` kurang dari 24: 28 hari karena candle hilang pada 2018–2023 (paling sedikit 1 candle, pada 2018), dan 15 Maret 2026 yang baru berisi 23 jam karena data berakhir pukul 22:00 UTC. Keputusan pengguna (18 Desember 2026): 15 Maret 2026 tetap dipakai, karena hanya kurang 1 jam dan 28 hari lain juga kurang dari 24 candle. Bedanya, jam 23:00 yang kurang di hari itu tidak ada karena data berakhir (bukan karena tidak ada transaksi), jadi volumenya sedikit lebih kecil dari yang sebenarnya.
-- Data bersih `15m` berisi 287.083 baris dan `1h` 71.781 baris (masing-masing 2 baris duplikat dibuang), tanpa nilai kosong dan tanpa `Open time` ganda. Ketiga file di `data/processed/` dibaca ulang setelah disimpan, dan isinya sama persis.
+Bagian 4 (volatilitas):
+- Candle bervolume nol (3 di `1h`, 14 di `15m`) punya return 0. Sebut sebagai keterbatasan.
+- Isyarat pengelompokan dari bagian 2 (belum diuji): 4 dari 10 hari terbaik terjadi dalam 30 hari dari salah satu hari terburuk, padahal acak rata-rata 1,8. Pasangan terdekat 12 Maret 2020 (−39,50%) dan 13 Maret 2020 (+16,22%).
+- Bagian 1: rentang tertinggi/terendah per tahun paling lebar 2020 (6,03 kali) dan paling sempit 2025 (1,63 kali), tetapi hanya dua hari per tahun, jadi stabil atau tidaknya harus diuji dengan volatilitas harian di sini.
+- Bagian 3: volatility per tahun 41,69% (2025) sampai 83,05% (2018). Porsi hari melampaui VaR 95% berbeda antar tahun (chi-kuadrat 79,1, df 7, p 2,1 × 10⁻¹⁴). Tren sengaja tidak disimpulkan di bagian 3.
+- Log return harian berekor gemuk: excess kurtosis 17,58, skewness −1,14 (tanpa 12 Maret 2020: 3,91 dan −0,16).
 
-Dari bagian 1 (selesai 18 Desember 2026). Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 1" di akhir `btc_fix.ipynb`.
+Bagian 5 (volume dan taker):
+- Volume 15 Maret 2026 sedikit lebih kecil dari sebenarnya karena jam 23:00 tidak ada di data.
 
-- Data harian 2.996 hari (1 Januari 2018 sampai 15 Maret 2026), berurutan tanpa celah. `Close` pertama 13.380,00 USDT dan `Close` terakhir 72.749,44 USDT (5,44 kali).
-- `Close` tertinggi 124.658,54 USDT pada 6 Oktober 2025, terendah 3.211,72 USDT pada 15 Desember 2018 (38,81 kali). `Close` terakhir berada 41,6% di bawah `Close` tertinggi. Ini `Close` harian, bukan `High` atau `Low` di dalam hari.
-- Rentang tertinggi terhadap terendah per tahun paling lebar pada 2020 (6,03 kali) dan 2018 (5,31 kali), dan paling sempit pada 2025 (1,63 kali). Apakah BTC makin stabil belum bisa disimpulkan dari rentang ini, karena rentang tertinggi dan terendah setahun hanya memakai dua hari. Hal itu diuji di bagian 4 dengan volatilitas harian.
-- Titik ekstrem tahunan sering jatuh di pergantian tahun (31 Desember 2020 dan 1 Januari 2021, lalu 1 Januari 2022 dan 1 Januari 2023), jadi tahun kalender tidak cocok sebagai batas siklus.
-- Puncak dan lembah (aturan ambang 20% pada `Close` harian): 44 titik balik terkonfirmasi, lolos pemeriksaan terpisah (ekstrem di antara tetangga, ambang terpenuhi saat konfirmasi, tidak ada titik terlewat). Titik pertama (1 Januari 2018) hanya hari pertama data, bukan lembah pasar, jadi ada 43 titik balik pasar: 22 puncak dan 21 lembah. Per tahun: 2018 ada 8, 2019 ada 6, 2020 ada 2, 2021 ada 11, 2022 ada 5, 2023 ada 2, 2024 ada 6, 2025 ada 3.
-- Jarak antar titik balik median 48 hari. Tiga pasang hanya 3 sampai 7 hari (24–27 Oktober 2019, 8–14 Juni 2021, 21–28 Februari 2021), yang terpanjang 302 hari (12 Maret 2020 sampai 8 Januari 2021). Ambang 20% menghasilkan sebagian fase sangat pendek, dan ini diuji dengan 30% dan 50% di header 4.
-- Jeda konfirmasi titik balik median 15 hari, rata-rata 19,2 hari, terpanjang 60 hari (puncak 13 Juli 2023 dipastikan 11 September 2023). Titik balik baru diketahui belakangan, jadi di bagian 7 sinyal tidak boleh memakai titik balik pada tanggal titiknya, hanya pada tanggal konfirmasinya.
-- Titik sementara di akhir data: lembah 5 Februari 2026 (62.909,86), belum terkonfirmasi karena `Close` terakhir (72.749,44) baru naik 15,6% darinya (butuh 75.491,83). Dari puncak terakhir (6 Oktober 2025, 124.658,54) harga turun 49,5% dalam 122 hari.
-- Fase (ambang 20%): 44 fase, 22 bull dan 22 bear. Sebanyak 42 lengkap, 1 terpotong di awal data (bull 1–6 Januari 2018) dan 1 sementara di akhir data (bear 6 Oktober 2025 sampai 5 Februari 2026, 122 hari, −49,5%). Data 5 Februari sampai 15 Maret 2026 (38 hari) belum masuk fase mana pun.
-- Fase lengkap: 21 bull dan 21 bear, durasi median 48 dan 49 hari (hampir sama). Bull terpanjang 302 hari (12 Maret 2020 sampai 8 Januari 2021, +745,5%), bear terpanjang 144 hari (24 Juli sampai 15 Desember 2018, −61,8%). Enam bull lebih dari 130 hari, hanya satu bear lebih dari 100 hari. Dari 2.830 hari fase lengkap, 61,2% dalam bull dan 38,8% dalam bear. Median besar perubahan bull 56,2% dan bear 30,5% (tidak bisa dibandingkan langsung karena asimetri persentase).
-- Sebanyak 15 dari 42 fase lengkap berlangsung 30 hari atau kurang. Lima bear hanya turun 20,0% sampai 21,8%, sehingga sangat peka terhadap ambang. Ini bahan uji kepekaan di header 4.
-- Tabel fase disimpan ke `data/processed/btc_fase_pasar.csv` (44 baris, kolom `Status` dan `Ambang (%)`), dibaca ulang dan sama persis. Fase sementara harus diperbarui kalau data bertambah.
-- Pemeriksa titik balik (header 2) diperbaiki pada 18 Desember 2026. Versi lama menandai "titik terlewat" kalau ada kenaikan atau penurunan sebesar ambang di dalam satu fase, walaupun titik awal pasangan itu sendiri belum memenuhi ambang. Pada ambang 50% ini menghasilkan satu kegagalan palsu (kenaikan 56% Desember 2019 sampai Februari 2020 di dalam bear Juni 2019 sampai Maret 2020, padahal lembah Desember 2019 hanya 49,4% di bawah puncak Juni 2019). Versi baru hanya menghitung pasangan lembah dan puncak yang keduanya memenuhi ambang. Hasil 20% tidak berubah (0 kegagalan), dan uji kerusakan sengaja (titik dihapus, sepasang titik dihapus, ambang diganti, titik digeser) tetap terdeteksi.
-- Uji kepekaan (header 4): ambang 20%, 30%, dan 50% menghasilkan 43, 19, dan 10 titik balik pasar, serta 42, 17, dan 8 fase lengkap. Semua titik pada 30% dan 50% juga ada di daftar 20%, jadi ambang besar hanya membuang titik dan tidak menggeser tanggal. Pemeriksaan lolos di ketiga ambang.
-- Durasi median bull 48, 66, dan 152 hari, sedangkan bear 49, 86,5, dan 273 hari. Fase lengkap 30 hari atau kurang ada 15, 4, dan 1. Jeda konfirmasi median 15, 32, dan 69 hari (terpanjang pada 50%: 260 hari).
-- Porsi hari bull 61,2%, 69,9%, dan 41,6%. Turunnya pada 50% terjadi karena kenaikan 21 November 2022 sampai 6 Oktober 2025 (1.050 hari, +689,9%) masih sementara di ambang itu: penurunan dari puncak Oktober 2025 (49,5%) belum mencapai 50%. Pada 30% kenaikan yang sama berstatus lengkap.
-- Titik yang muncul di ketiga ambang: lembah 15 Desember 2018, 12 Maret 2020, 21 November 2022, dan puncak 26 Juni 2019, 13 April 2021, 8 November 2021. Pada 50%, bear terpanjang 378 hari (8 November 2021 sampai 21 November 2022, −76,6%) dan bull lengkap terpanjang 397 hari (12 Maret 2020 sampai 13 April 2021, +1.224,5%).
-- Keputusan: ambang utama tetap 20%. Hasil 30% dan 50% hanya pembanding dan tidak disimpan ke `data/processed/`.
-- MA200 (header 5, rata-rata Close 200 hari termasuk hari ini): baru tersedia sejak 19 Juli 2018 (2.797 dari 2.996 hari). Close di atas MA200 pada 1.586 hari (56,7%). Per tahun: 2019 52,1%, 2020 77,6%, 2021 70,7%, 2023 80,5%, 2024 80,1%, 2025 73,2%, dan 0% pada 2022 (365 hari penuh). Tahun 2018 (166 hari) dan 2026 (74 hari) juga 0% tetapi hanya sebagian tahun. Close terakhir 22,6% di bawah MA200 (72.749,44 lawan 93.949,35).
-- Kaitan dengan fase 20% (2.636 hari fase lengkap yang punya MA200): hari bull di atas MA200 pada 69,3%, hari bear di bawah MA200 pada 57,7%. Sejalan pada 65,0% hari. Dari 33 fase lengkap (minimal 10 hari ber-MA200), 15 mayoritas harinya di sisi berlawanan (4 bull, 11 bear). Harga berganti sisi terhadap MA200 sebanyak 60 kali (2021: 19, 2025: 17), lebih banyak daripada 42 fase lengkap. MA200 hanya pembanding, bukan pengganti definisi fase, dan tidak disimpan ke `data/processed/`.
-- Halving (header 6). Sumber tanggal: waktu blok dari blockchain.info dan BlockCypher (diakses 18 Desember 2026, hash dan waktu sama di kedua sumber). Blok 630.000 pada 11 Mei 2020 19:23:43 UTC dan blok 840.000 pada 20 April 2024 00:09:27 UTC. mempool.space dan blockstream.info tidak bisa diakses dari komputer ini.
-- Halving 2020 jatuh di dalam bull 12 Maret 2020 sampai 8 Januari 2021 (60 hari setelah lembah, 242 hari sebelum puncak). Halving 2024 jatuh di dalam bear 13 Maret sampai 1 Mei 2024 (38 hari setelah puncak, 11 hari sebelum lembah). Close pada kedua hari halving di atas MA200.
-- Dalam 694 hari setelah halving (panjang data setelah halving 2024): halving 2020 +561,9% setelah 365 hari, tidak pernah di bawah Close hari halving, tertinggi hari ke-546 (+688,7%). Halving 2024 +31,2% setelah 365 hari, sempat −16,9%, di bawah Close hari halving pada 122 dari 695 hari, tertinggi hari ke-534 (+92,0%), dan hari ke-694 +12,0%.
-- Hanya dua kejadian, jadi deskriptif saja. Halving tidak dipakai untuk menentukan fase atau sebagai sinyal di bagian 7.
-- Rumusan yang disetujui pengguna untuk kesimpulan: tidak terlihat pola yang konsisten antara tanggal halving dan pergerakan harga sesudahnya, dan jumlah kejadiannya terlalu sedikit untuk menyimpulkan ada atau tidaknya pengaruh.
+Bagian 6 (pola waktu):
+- Candle bervolume nol dan candle berdurasi tidak penuh (13 di `15m`, 12 di `1h`, 20 di `4h`, 2018–2023) disebut sebagai keterbatasan.
+- Return bulan kalender di bagian 2 sengaja hanya deskriptif. Setiap bulan kalender punya tahun naik dan tahun turun.
 
-Dari bagian 2 (selesai 20 Desember 2026). Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 2" di akhir `btc_fix.ipynb`.
+Bagian 7 (uji strategi):
+- Pembanding: beli dan tahan sejak `Open` 1 Januari 2018, +430,41%, CAGR +22,54%, tanpa biaya.
+- Titik balik fase hanya boleh dipakai pada tanggal konfirmasinya (jeda median 15 hari, terpanjang 60 hari pada ambang 20%).
+- Halving tidak dipakai sebagai sinyal.
+- MA200 (bagian 1): harga berganti sisi 60 kali (2021: 19, 2025: 17). Berguna untuk memperkirakan jumlah transaksi kalau strategi tren memakai MA200.
+- Max drawdown beli dan tahan −81,18%, Sharpe 0,64, Calmar 0,28 (bagian 3).
 
-- Return harian (header 1): 2.996 nilai. Gabungan seluruhnya +430,41%, sama dengan `Close` terakhir dibagi `Open` 1 Januari 2018.
-- Hari naik 1.527 (50,97%), hari turun 1.469 (49,03%), tanpa hari tetap. Rata-rata besar return pada hari naik 2,36% dan pada hari turun 2,22%.
-- Simple return: rata-rata +0,116%, median +0,047%, simpangan baku 3,43% per hari. Rata-rata log return +0,056%.
-- Return terbesar +19,54% (8 Februari 2021), terkecil −39,50% (12 Maret 2020, `Close` 7.934,52 menjadi 4.800,00).
-- Return per tahun kalender (header 2): 2018 −73,00%, 2019 +94,31%, 2020 +301,98%, 2021 +59,79%, 2022 −64,21%, 2023 +155,61%, 2024 +121,31%, 2025 −6,33%, dan 2026 (tahun berjalan, 74 hari) −17,00%. Dari 8 tahun penuh, 5 naik dan 3 turun, median +77,05%. Hasilnya cocok dengan gabungan return harian per tahun.
-- Return total +430,41% (5,30 kali) dalam 2.996 hari. CAGR (365 hari) +22,54% per tahun, atau +26,07% kalau dihitung sampai 31 Desember 2025 (2.922 hari). CAGR jauh di bawah median return tahunan karena dua tahun turun dalam (2018 dan 2022).
-- Return per bulan (header 3, deskriptif tanpa uji): 99 bulan, Maret 2026 bulan berjalan (15 hari). Dari 98 bulan penuh, 50 naik (51,0%) dan 48 turun. Median +0,24%, simpangan baku 19,67%. Terbaik Mei 2019 (+60,78%), terburuk Juni 2022 (−37,29%). Naik lebih dari 20% pada 19 bulan, turun lebih dari 20% pada 6 bulan (batas 30%: 11 dan 4). Hasilnya cocok dengan gabungan return harian per bulan.
-- Median per bulan kalender berkisar −11,67% (November) sampai +12,42% (Juli), tetapi selisih terbesar dan terkecil di bulan yang sama 20,92 sampai 96,21 poin persen. Setiap bulan kalender punya tahun naik dan tahun turun. Tidak ada klaim pola musiman (keputusan C).
-- Distribusi log return harian (header 4): rata-rata +0,056%, simpangan baku 3,479%, skewness −1,136, excess kurtosis 17,582. Jarque-Bera 39.235,3 (p-value tercetak 0), jadi tidak normal. Tanpa 12 Maret 2020: skewness −0,156, excess kurtosis 3,905 (kemiringan hampir seluruhnya dari satu hari itu, ekor gemuk tetap ada).
-- Dibanding distribusi normal dengan rata-rata dan simpangan baku yang sama: gerak lebih dari 5% lebih jarang (turun 175 lawan 219, naik 166 lawan 232,6), 78,3% hari dalam ±1 simpangan baku (normal 68,3%). Gerak lebih dari 10% lebih sering (turun 35 lawan 5,768, naik 26 lawan 6,384). Lebih dari 4 simpangan baku 14 hari (normal 0,19), lebih dari 5 simpangan baku 3 hari (normal 0,0017). 12 Maret 2020 berjarak −14,5 simpangan baku. Ini dipakai sebagai alasan VaR dan CVaR di bagian 3 tidak boleh hanya mengandaikan distribusi normal.
-- Hari ekstrem (header 5, simple return): 10 hari terbaik semuanya di fase bull (satu bull terpotong), 10 hari terburuk semuanya di fase bear (satu bear sementara). Sebagian karena cara fase ditentukan. Hari terbaik hanya 2018–2022, tidak ada sesudah 28 Februari 2022. Hari terburuk 2018–2026, termasuk 5 Februari 2026 (−14,02%).
-- Kedekatan: 4 dari 10 hari terbaik terjadi dalam 30 hari dari salah satu hari terburuk (2 dalam 7 hari), sedangkan kalau dipilih acak rata-ratanya 1,8 (18,5% hari dekat dengan hari terburuk). Pasangan terdekat 12 Maret 2020 (−39,50%) dan 13 Maret 2020 (+16,22%). Belum diuji, hanya isyarat pengelompokan untuk bagian 4.
-- Tanpa N hari terbaik (eksperimen pikiran, tanpa biaya): beli dan tahan +430,41%. Tanpa 5, 10, 20, 30 hari terbaik: +143,70%, +30,50%, −56,70%, −84,12%. Tanpa hari terburuk: +1.672,79%, +3.579,69%, +12.513,55%, +37.142,92%. Tanpa keduanya: +714,52%, +805,35%, +929,79%, +1.014,68%. Pada N = 10, 1.000 USDT menjadi 5.304,12 (beli dan tahan), 1.305,02 (tanpa terbaik, CAGR +3,30%), 36.796,94 (tanpa terburuk, CAGR +55,15%), dan 9.053,46 (tanpa keduanya, CAGR +30,79%). 10 hari = 0,33% dari 2.996 hari.
-- Catatan untuk bagian berikutnya (dari kesimpulan bagian 2): VaR dan CVaR di bagian 3 harus menyertakan perhitungan historis, bukan hanya distribusi normal. Bagian 4 menguji apakah hari ekstrem dan volatilitas tinggi berkelompok. Bagian 7 memakai beli dan tahan sejak `Open` 1 Januari 2018 (+430,41%, CAGR +22,54%, tanpa biaya) sebagai pembanding.
-
-## Hal yang belum beres
-
-- **Kernel `env_general` di luar VS Code crash saat numpy melakukan perkalian matriks** (ditemukan 20 Desember 2026, kode Windows `0xc06d007f`). Akibatnya semua grafik matplotlib ikut crash dan kernel mati. Penyebabnya layer threading MKL bawaan (`INTEL`). Dengan `MKL_THREADING_LAYER=TBB` atau `SEQUENTIAL` semuanya normal. File `conda-meta/state` environment itu sudah mengatur `TBB` (diubah 19 Desember 2026 pukul 22.22, setelah `openjdk` dipasang pukul 21.51), tetapi pengaturan itu hanya berlaku lewat `conda activate`, sedangkan kernel Jupyter menjalankan `python.exe` langsung. Di VS Code notebook berjalan normal (Run All pengguna pada 20 Desember 2026 tanpa error, termasuk semua grafik), jadi masalah ini hanya muncul kalau kernel dijalankan dari terminal tanpa aktivasi, misalnya lewat `nbclient`. Untuk itu jalankan dengan `MKL_THREADING_LAYER=TBB`.
-
-Sudah dibereskan pada 15 Desember 2026: slug Kaggle dan URL clone di `README.md`, bagian Cakupan Analisis, Struktur Folder, dan library (Streamlit) di `README.md`, serta `.gitignore` yang tidak lagi mengabaikan `data/`.
-
-- Folder `dashboard/` masih kosong (git tidak melacak folder kosong) dan menunggu tahap dashboard. `data/processed/` sudah dibuat pada 18 Desember 2026 (langkah 7), tetapi belum di-commit.
-- `btc_fix.ipynb` masih membaca file `1d` pada sel pemuatan data. Itu wajar selama bagian 0 (untuk membuktikan kerusakannya), tetapi `1d` tidak boleh dipakai untuk analisis di bagian 1 dan seterusnya.
-- Nama arsip `bitcoin-historical-datasets-2018-2024.zip` (2018–2024) tidak sama dengan nama file CSV di dalamnya (2018_to_2025) dan rentang isinya (sampai Maret 2026). Cukup dicatat supaya tidak membingungkan saat mengutip sumber data.
-- File zip (sekitar 20 MB) sudah dikeluarkan dari git oleh pengguna pada 18 Desember 2026 (commit `90927fa`), dan `.gitignore` memuat `data/*.zip` supaya tidak masuk lagi. Filenya masih ada di komputer, dan CSV di `data/` dan `data/processed/` tetap dilacak. Zip masih ada di riwayat commit lama, jadi ukuran repo di GitHub tidak langsung turun. Aturan ignore ini hanya untuk zip, tidak mengubah keputusan bahwa `data/` ikut di-push.
-
-## Rencana pengerjaan bagian 0 (pengecekan dan pembersihan)
-
-Dikerjakan di `btc_fix.ipynb`. Tujuannya menjawab: apakah data bisa dipercaya, dan apakah keempat file konsisten. Candle yang hilang di tengah data tidak diisi, hanya dilaporkan. Satu-satunya pengisian adalah tanggal pada baris terakhir (lihat Keputusan).
-
-1. **[Selesai] Muat dan rapikan format.** Baca keempat CSV. Buang spasi di akhir `Open time` (file `1h` punya spasi tak terlihat di ujung teks) dan akhiran ` UTC` (file `1d`), lalu ubah ke datetime UTC. Tampilkan jumlah baris, rentang waktu, dan tipe data tiap file.
-2. **[Selesai] Tangani baris bermasalah.**
-   - [Selesai] Baris tanpa tanggal (satu per file `15m`, `1h`, `4h`): tanggalnya diisi dari arsip Binance, tidak dibuang. Kodenya ada di sel pengisian pada `btc_fix.ipynb`.
-   - [Selesai] Duplikat di `1h`, `4h`, dan `15m` (empat baris per file, Juli 2018): buang baris berharga ±107.000 karena itu salinan candle 4 Juli 2025 yang tanggalnya salah. Pertahankan baris ±6.600. Dua baris dibuang per file; kodenya ada di sel "Duplikasi".
-   - [Selesai diputuskan] Candle bervolume nol (14 di `15m`, 3 di `1h`): dipertahankan, karena itu candle datar tanpa transaksi yang sama persis dengan Binance. Informasinya dicatat di masalah data nomor 5. Diputuskan tidak menambahkan kolom penanda `tanpa_transaksi` (16 Desember 2026).
-3. **[Selesai] Cek candle hilang.** Keputusan: dibiarkan, tidak diisi. Kodenya ada di bagian "Cek Candle Hilang" (tiga sel). **Keputusan tahap berikutnya (18 Desember 2026):** hari yang kurang dari 24 candle ditandai dengan kolom `Jumlah candle 1h` dan tetap dipakai (termasuk 15 Maret 2026); return per jam atau per 15 menit hanya dihitung antar candle yang berurutan (tidak melintasi celah), dan kalau tidak berurutan nilainya dikosongkan (NaN).
-4. **[Selesai] Cek konsistensi internal.** High ≥ Open, Close, Low dan Low ≤ Open, Close, High. Tidak ada harga nol atau negatif. Tidak ada lonjakan harga yang tidak masuk akal. Keputusan: tidak ada baris yang dibuang atau diubah, dan candle ekstrem dipertahankan (16 Desember 2026). Kodenya ada di bagian "Cek Konsistensi" (tiga sel); hasilnya ada di Temuan.
-5. **[Selesai] Bukti kerusakan file `1d`.** Bandingkan `1d` dengan resample `1h` hari demi hari: grafik volume bulanan, tabel hari dengan selisih Close >0,1%, dan contoh 10 Februari 2026 yang menunjukkan baris `1d` hanya mencakup sekitar 2 jam pertama. Catat bahwa sebelum Juli 2025 keduanya identik. Keputusan: file `1d` tidak dipakai untuk analisis (16 Desember 2026). Kodenya ada di bagian "Kerusakan Dataset 1D" (lima sel); hasilnya ada di Temuan.
-6. **[Selesai] Pemeriksaan silang antar-resolusi.** Resample `15m` ke `1h` dan `1h` ke `4h` (file `4h` tidak bisa dipecah menjadi `1h`, jadi arahnya dibalik dari rencana awal), lalu hitung persentase yang sama dengan file aslinya. Keputusan: tidak ada baris yang dibuang atau diubah. Kodenya ada di bagian "Pemeriksaan Konsistensi antar Interval" (tiga sel); hasilnya ada di Temuan.
-7. **[Selesai] Keputusan dan penyimpanan.** Data harian dibuat seluruhnya dari resample `1h` (bukan digabung dengan `1d`), dengan kolom `Jumlah candle 1h` sebagai penanda hari yang kurang dari 24 candle. Hasil bersih disimpan ke `data/processed/`: `btc_15m_clean.csv`, `btc_1h_clean.csv`, dan `btc_1d_from_1h.csv`. Kodenya ada di bagian "Keputusan dan Penyimpanan" (tiga sel); hasilnya ada di Temuan.
-8. **[Selesai] Penutup.** Ditulis sebagai lima sel markdown "Kesimpulan Bagian 0" di akhir `btc_fix.ipynb`. Isinya: jawaban dua pertanyaan bagian 0, tabel baris sebelum dan sesudah pembersihan (6 baris dibuang, 3 tanggal diisi, tidak ada harga atau volume yang diubah), kerusakan `1d`, hal yang dibiarkan apa adanya, pemeriksaan silang, catatan untuk bagian 1–8, keterbatasan, dan keputusan akhir untuk hal yang dibiarkan apa adanya.
-
-Diputuskan (18 Desember 2026): pencocokan dengan data resmi Binance tidak dimasukkan ke notebook, cukup tercatat di bagian masalah data di atas. Cakupan pencocokannya juga tidak diperluas: `1h` Juni 2025–Maret 2026 dan 23 bulan yang punya candle hilang. Notebook menyebut bahwa pengecekannya dilakukan di luar notebook.
-
-## Rencana pengerjaan bagian 1 (harga dan siklus)
-
-Dikerjakan di `btc_fix.ipynb`, di bawah kesimpulan bagian 0, dengan judul baru "Bagian 1: Harga dan Siklus". Pertanyaannya: kapan bull dan bear market terjadi, dan berapa lama. Bagian ini hanya membahas level harga dan fase pasar. Return per tahun, drawdown, dan volatilitas dibahas di bagian 2 sampai 4, jadi tidak dihitung di sini kecuali perubahan harga per fase.
-
-Data: `data/processed/btc_1d_from_1h.csv`, kolom `Close` harian (UTC). Periodenya 1 Januari 2018 sampai 15 Maret 2026 (2.996 hari), termasuk 15 Maret 2026 yang hanya 23 jam (sesuai keputusan bagian 0). File `1d` mentah tidak dipakai.
-
-Pembagian header di notebook (pengguna, 18 Desember 2026). Judul besarnya `# Bagian 1: Harga dan Siklus`, lalu tujuh header `##`:
-
-| Header | Judul | Langkah |
-|---|---|---|
-| 1 | Muat Data dan Gambaran Harga | 1 dan 2 |
-| 2 | Puncak dan Lembah | 3 |
-| 3 | Fase Bull dan Bear (termasuk menyimpan tabel fase) | 4 dan 5 |
-| 4 | Uji Kepekaan Ambang | 6 |
-| 5 | Pembanding: MA200 | 7 |
-| 6 | Kaitan dengan Halving | 8 |
-| 7 | Kesimpulan Bagian 1 | 9 |
-
-1. (Header 1) **[Selesai] Muat data harian bersih.** Baca file di atas dengan `parse_dates=['Open time', 'Close time']`, jadikan `Open time` sebagai indeks, dan tampilkan jumlah hari, rentang waktu, serta harga awal dan akhir. Notebook harus tetap bisa dijalankan dari atas ke bawah, jadi bagian 1 memuat ulang data dari file, bukan memakai variabel bagian 0.
-2. (Header 1) **[Selesai] Gambaran harga.** Grafik `Close` harian dengan skala log, judul, label sumbu, dan satuan (USDT). Tandai harga tertinggi dan terendah sepanjang data beserta tanggalnya. Tabel per tahun: harga tertinggi, terendah, dan tanggalnya. Jelaskan kenapa skala log dipakai (perubahan persentase yang sama terlihat sama tinggi).
-3. (Header 2) **[Selesai] Tentukan puncak dan lembah.** Pakai aturan ambang 20% (lihat keputusan A dan B): puncak dipastikan setelah harga turun minimal 20% darinya, dan lembah dipastikan setelah harga naik minimal 20% darinya. Hasilnya daftar titik balik bergantian: puncak, lembah, puncak, dan seterusnya, dengan tanggal dan harga.
-4. (Header 3) **[Selesai] Bentuk fase bull dan bear.** Fase bull dari lembah ke puncak berikutnya, fase bear dari puncak ke lembah berikutnya. Tabel fase: jenis, tanggal mulai dan akhir, durasi (hari), harga awal dan akhir, perubahan (%). Grafik harga skala log dengan latar berwarna untuk fase bull dan bear.
-5. (Header 3) **[Selesai] Ringkasan durasi dan besar fase.** Jumlah fase, median dan rentang durasi, serta perubahan harga untuk bull dan bear secara terpisah. Fase pertama dan terakhir ditandai sebagai terpotong, karena awal dan akhirnya ditentukan oleh batas data, bukan oleh pasar, sehingga tidak ikut dalam median durasi (atau ditampilkan terpisah).
-6. (Header 4) **[Selesai] Uji kepekaan definisi.** Ulangi langkah 3 sampai 5 dengan ambang 30% dan 50% (ambang utama tetap 20%), lalu bandingkan jumlah fase dan durasinya. Tujuannya menunjukkan seberapa jauh hasil bergantung pada definisi bull dan bear.
-7. (Header 5) **[Selesai] Pembanding: harga terhadap rata-rata bergerak 200 hari.** Persentase hari harga di atas MA200 per tahun, sebagai cara lain melihat rezim pasar. Hanya pembanding, bukan definisi utama.
-8. (Header 6) **[Selesai] Kaitan dengan halving.** Tandai tanggal halving yang ada di dalam data pada grafik, lalu lihat letaknya terhadap fase. Hanya deskriptif. Dengan dua halving di dalam data, ini tidak cukup untuk menyimpulkan sebab-akibat. Tanggal halving harus diambil dari sumber yang bisa dicek, bukan dari ingatan.
-9. (Header 7) **[Selesai] Penutup bagian 1.** Insight yang menjawab pertanyaan utama dengan angka dari output, keterbatasan, dan pembaruan tabel status serta temuan di `Konteks.md`. Tabel fase pada ambang utama 20% ditulis ke `data/processed/` (misalnya `btc_fase_pasar.csv`) untuk dashboard (keputusan D).
-
-Keterbatasan yang perlu disebut di bagian ini:
-- Jumlah siklus lengkap di data sangat sedikit, jadi rata-rata durasi tidak bisa dipakai untuk memprediksi siklus berikutnya.
-- Fase pertama dan terakhir terpotong oleh batas data.
-- Hasil bergantung pada definisi bull dan bear (lihat langkah 6).
-- Titik balik hanya bisa dipastikan setelah harga bergerak cukup jauh, jadi fase yang sedang berjalan pada akhir data belum tentu sudah selesai.
-- Harga dalam USDT dari satu bursa.
-
-Keputusan pengguna (18 Desember 2026):
-- **A. Metode:** aturan ambang persentase. Puncak dipastikan setelah harga turun minimal X% darinya, dan lembah dipastikan setelah harga naik minimal X% darinya.
-- **B. Ambang utama: 20%.** Ambang ini ditetapkan sebelum melihat hasil. Karena BTC sangat bergejolak, 20% bisa menghasilkan banyak fase pendek, dan ini ditampilkan apa adanya lalu dibandingkan dengan 30% dan 50% di uji kepekaan (langkah 6).
-- **C. Langkah 7 (MA200) dan 8 (halving) dikerjakan.** Tanggal halving diambil dari sumber yang bisa dicek, bukan dari ingatan, dan sumbernya dicatat di notebook.
-- **D. Tabel fase disimpan** ke `data/processed/` untuk dashboard.
-
-## Rencana pengerjaan bagian 2 (return)
-
-Dikerjakan di `btc_fix.ipynb`, di bawah kesimpulan bagian 1, dengan judul `# Bagian 2: Return`. Pertanyaannya: berapa return per tahun, dan berapa yang tersisa tanpa 10 hari terbaik. Bagian ini membahas besar return. Drawdown, VaR, CVaR, Sharpe, dan Sortino masuk bagian 3, sedangkan volatilitas dan pengelompokannya masuk bagian 4.
-
-Data: `data/processed/btc_1d_from_1h.csv`, kolom `Open` dan `Close` harian (UTC), 1 Januari 2018 sampai 15 Maret 2026 (2.996 hari). Return harian dihitung dari `Close` hari ini terhadap `Close` kemarin. Hari dengan candle `1h` kurang dari 24 tetap dipakai sesuai keputusan bagian 0. Tabel fase bagian 1 (`btc_fase_pasar.csv`) boleh dipakai sebagai keterangan.
-
-Pembagian header (disetujui 20 Desember 2026):
-
-| Header | Judul | Langkah |
-|---|---|---|
-| 1 | Return Harian | 1 |
-| 2 | Return per Tahun | 2 |
-| 3 | Return per Bulan | 3 |
-| 4 | Distribusi Return | 4 |
-| 5 | Hari Terbaik dan Terburuk | 5 dan 6 |
-| 6 | Kesimpulan Bagian 2 | 7 |
-
-1. (Header 1) **[Selesai] Return harian.** Hitung simple return dan log return harian. Statistik deskriptif: jumlah hari, rata-rata, median, simpangan baku harian, persentase hari naik, hari turun, dan hari tanpa perubahan, serta return terbesar dan terkecil beserta tanggalnya. Label naik dan turun harus benar (`Close` > `Close` kemarin berarti naik), karena notebook lama membaliknya.
-2. (Header 2) **[Selesai] Return per tahun.** Return tiap tahun kalender = `Close` akhir tahun / `Close` akhir tahun sebelumnya − 1. Tahun 2026 ditandai sebagai tahun berjalan (sampai 15 Maret). Tambahkan return total seluruh periode dan CAGR (disetahunkan dengan 365 hari). Grafik batang return per tahun.
-3. (Header 3) **[Selesai] Return per bulan.** Tabel atau heatmap tahun × bulan. Kalau dibahas apakah ada bulan yang cenderung naik atau turun, harus diuji signifikansinya dengan koreksi pengujian berganda (lihat keputusan C).
-4. (Header 4) **[Selesai] Distribusi return.** Histogram return harian dibanding distribusi normal dengan rata-rata dan simpangan baku yang sama, QQ plot, skewness, dan kurtosis. Hitung jumlah hari dengan return di atas ±5% dan ±10% dibanding perkiraan distribusi normal, untuk menunjukkan ekor gemuk. Uji normalitas (misalnya Jarque-Bera).
-5. (Header 5) **[Selesai] Hari terbaik dan terburuk.** Daftar 10 hari terbaik dan 10 hari terburuk dengan tanggal, return, dan fase pasar (ambang 20%) saat itu. Lihat apakah hari-hari ekstrem itu berdekatan, misalnya berapa hari terbaik yang terjadi dalam 30 hari dari hari terburuk.
-6. (Header 5) **[Selesai] Tanpa N hari terbaik.** Return kumulatif seluruh periode kalau hari-hari terbaik dilewatkan (return hari itu dianggap 0), dibanding beli dan tahan. Bandingkan juga tanpa hari terburuk dan tanpa keduanya. Ini eksperimen pikiran, bukan strategi: hari terbaik hanya diketahui setelah terjadi. Biaya transaksi tidak dihitung di sini, karena tidak ada transaksi yang benar-benar terjadi. Strategi sungguhan diuji di bagian 7.
-7. (Header 6) **[Selesai] Penutup bagian 2.** Jawaban pertanyaan utama dengan angka dari output, keterbatasan, dan pembaruan tabel status serta temuan di `Konteks.md`.
-
-Keterbatasan yang perlu disebut di bagian ini:
-- Return dihitung dari harga dalam USDT di satu bursa, tanpa biaya transaksi.
-- Delapan tahun data mencakup sedikit siklus besar, jadi return per tahun tidak bisa dipakai untuk memperkirakan return tahun berikutnya.
-- Hari kalender UTC dipakai sebagai batas hari, padahal BTC diperdagangkan terus-menerus. Return harian bisa sedikit berbeda kalau batas harinya diganti.
-- Tahun 2026 hanya berisi 74 hari dan 15 Maret 2026 hanya 23 jam.
-
-Keputusan pengguna (20 Desember 2026):
-- **A. Jenis return:** simple return untuk return tahunan dan kumulatif, log return untuk distribusi.
-- **B. Dasar return 2018:** `Open` 1 Januari 2018 (13.715,65), karena `Close` 31 Desember 2017 tidak ada di data. Berlaku juga untuk return harian hari pertama.
-- **C. Return per bulan:** hanya deskriptif, tanpa klaim pola. Januari dan Februari punya 9 sampel (2018–2026), Maret sampai Desember 8 sampel penuh.
-- **D. Nilai N:** 5, 10, 20, dan 30, dengan N = 10 sebagai angka utama. Dibandingkan juga tanpa hari terburuk dan tanpa keduanya.
+Bagian 8 (kesimpulan): ambil angka dari kesimpulan tiap bagian di `btc_fix.ipynb`, atau dari `Histori.md`.

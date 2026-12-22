@@ -2,7 +2,7 @@
 
 Exploratory Data Analysis (EDA) terhadap harga historis Bitcoin dari Januari 2018 sampai Maret 2026. Fokusnya adalah memahami pola harga, tren, dan volatilitas BTC, serta mengukur risiko dan imbal hasil harian.
 
-> **Status:** notebook analisis sedang dibuat ulang dari awal di `btc_fix.ipynb`. Notebook lama `btc_eda_all.ipynb` disimpan sebagai referensi.
+> **Status:** notebook analisis sedang dikerjakan di `btc_fix.ipynb`.
 
 ## Dataset
 
@@ -15,7 +15,7 @@ Data berupa candlestick (kline) BTC/USDT dengan empat resolusi waktu, diambil da
 | `btc_1h_data_2018_to_2025.csv` | 1 jam | ± 72.000 |
 | `btc_15m_data_2018_to_2025.csv` | 15 menit | ± 287.000 |
 
-Meski nama file memuat "2018_to_2025", baris datanya berlanjut sampai **16 Maret 2026**.
+Meski nama file memuat "2018_to_2025", baris datanya berlanjut sampai pertengahan Maret 2026. Data bersih yang dipakai analisis (resample dari file `1h`) berakhir pada **15 Maret 2026 pukul 22:00 UTC**. File `1d` memang punya baris 16 Maret 2026, tetapi file itu rusak sejak Juli 2025 dan tidak dipakai.
 
 **Kolom data**
 
@@ -48,7 +48,7 @@ Analisis memakai data harian hasil resample dari file `1h` yang sudah dibersihka
 | 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? |
 | 8 | Kesimpulan | Apa lima temuan utama dan keterbatasannya? |
 
-Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashboard/`. Rincian dan status pengerjaan ada di `Konteks.md`.
+Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashboard/`.
 
 ## Struktur Folder
 
@@ -57,10 +57,7 @@ Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashb
 ├── data/                  # dataset CSV mentah (ikut di-push)
 │   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv
 ├── dashboard/             # dashboard Streamlit (belum dikerjakan)
-├── btc_fix.ipynb          # notebook baru (dalam pengerjaan)
-├── btc_eda_all.ipynb      # notebook lama (referensi)
-├── Konteks.md             # tujuan, masalah data, rencana, dan status
-├── CLAUDE.md              # aturan kerja untuk Claude
+├── btc_fix.ipynb          # notebook analisis (dalam pengerjaan)
 ├── .gitignore
 └── README.md
 ```
