@@ -109,6 +109,7 @@ Sebut di analisis yang relevan:
 ## Gaya kode dan bahasa
 
 - Penjelasan, markdown notebook, komentar, dan label grafik memakai bahasa Indonesia. Istilah teknis umum (return, drawdown, volatility) boleh tetap bahasa Inggris.
+- Gaya penjelasan BLUF (*Bottom Line Up Front*, paragraf deduktif): kalimat pertama setiap paragraf dan poin langsung berisi tujuan atau inti pesannya, lalu baru alasan, latar belakang, dan rincian. Contoh: "Header ini menguji apakah volatilitas memang lebih rendah sejak 2023, seperti yang diisyaratkan header sebelumnya", bukan "Header sebelumnya mengisyaratkan volatilitas lebih rendah sejak 2023. Header ini mengujinya".
 - Path relatif dari root proyek, misalnya `data/processed/btc_1h_clean.csv`.
 - Notebook harus bisa dijalankan dari atas ke bawah tanpa error.
 - Setiap grafik punya judul, label sumbu, dan satuan. Pakai skala log untuk harga jangka panjang.

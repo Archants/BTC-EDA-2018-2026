@@ -10,6 +10,7 @@ Isi:
 5. Hal yang sudah dibereskan
 6. Rencana pengerjaan bagian 0, 1, dan 2
 7. Rencana pengerjaan dan temuan bagian 3
+8. Rencana pengerjaan dan temuan bagian 4
 
 ## Masalah data (rincian lengkap)
 
@@ -298,3 +299,56 @@ Catatan pengerjaan: sel header 2, 3, dan 4 diuji dulu di mini-notebook (sel impo
 
 - Pertanyaan pengguna soal tabel header 2 (22 Desember 2026) sudah dijawab: kolom "Total durasi median (hari)" adalah median per kelompok, kelompoknya bertumpuk (−10% memuat −20% dan −50%), episode yang belum pulih ikut dihitung sampai akhir data, dan tabel 5 episode terdalam diurutkan menurut tanggal puncak dengan indeks = peringkat kedalaman.
 - Kesimpulan bagian 3 menyebut galat baku Sharpe seluruh periode sekitar 0,35. Angka ini diturunkan dari selang 95% di output ((1,327 − (−0,041)) / (2 × 1,96)), tidak dicetak langsung oleh sel.
+
+## Rencana pengerjaan bagian 4 (volatilitas)
+
+Pertanyaan: apakah BTC makin stabil, dan apakah volatilitas tinggi datang beruntun?
+
+Keputusan pengguna (22 Des 2026):
+- Tanpa GARCH, jadi library `arch` tidak dipasang. Persistensi diukur dengan half-life dari AR(1), dan asimetri dengan regresi (header 4). EWMA (λ = 0,94, dihitung manual) boleh dipakai sebagai ukuran yang bereaksi cepat.
+- Jendela rolling hanya 30 dan 90 hari.
+- Volatilitas per jam dan akhir pekan dibandingkan hari kerja tidak dibahas di sini, tetapi di bagian 6.
+
+Header:
+1. **Cara mengukur volatilitas**: rolling volatility log return harian 30 dan 90 hari (×√365), ditumpuk dengan harga skala log. EWMA λ = 0,94. Realized volatility harian dari `1h` (jumlah kuadrat log return per jam, hanya antar candle berurutan, UTC), dibandingkan dengan ukuran harian. Keterbatasan: candle bervolume nol dan hari dengan candle kurang dari 24.
+2. **Apakah BTC makin stabil?**: volatility per tahun dan realized volatility per bulan. Uji tren log volatilitas bulanan terhadap waktu dengan galat baku Newey-West. Brown-Forsythe antar tahun. 2026 ditampilkan tetapi tidak ikut uji. Volatilitas fase bull dan bear hanya deskriptif.
+3. **Volatility clustering**: ACF r, |r|, r². Ljung-Box pada r², ARCH-LM (`het_arch`). Peluang hari 5% |return| terbesar diikuti hari serupa dibandingkan 5% tanpa syarat. Permutation test untuk isyarat bagian 2 (4 dari 10 hari terbaik dalam 30 hari dari hari terburuk). Half-life dari AR(1) pada log realized volatility.
+4. **Asimetri (leverage effect)**: regresi realized volatility besok terhadap return hari ini yang dipisah menjadi bagian positif dan negatif.
+5. **Kesimpulan bagian 4**.
+
+Judul header di notebook: `## Mengukur Volatilitas`, `## Apakah BTC Makin Stabil?`, `## Volatility Clustering`, `## Asimetri Volatilitas`.
+
+## Temuan bagian 4 (selesai 25 Desember 2026)
+
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 4" di `btc_fix.ipynb` (lima sel markdown, sel 222–226).
+
+Header 1 (selesai 22 Des 2026):
+- Volatilitas dari log return, jadi volatility seluruh periode 66,47% (bagian 3 memakai simple return: 65,60%). Ini disebut di pembuka bagian 4.
+- Ringkasan 31 Mar 2018 – 15 Mar 2026 (2.907 hari, sejak rolling 90 tersedia): median rolling 30 55,24%, rolling 90 57,37%, EWMA 55,99%. Rolling 30 terendah 16,76% (13 Agu 2023), tertinggi 211,78% (6 Apr 2020). Rolling 90 tertinggi 135,06% (2 Jun 2020), terendah 27,68% (21 Sep 2025). Akhir data 49,12% sampai 57,24%.
+- Rolling 90 di atas 66,47%: 0% hari pada 2023, 2024, 2025, 2026. Pada 2018–2022: 43,1%, 51,2%, 29,5%, 92,3%, 46,0%. Hanya isyarat, belum diuji.
+- 12 Mar 2020: log return −50,26%. Rolling 30 turun dari 210,19% ke 109,24% pada 11 Apr 2020 (efek jendela, log return hari itu +0,26%). EWMA 131,87% → 127,86%.
+- Realized dari `1h`: 2.967 hari punya 24 return per jam (jumlahnya sama persis dengan log return harian). Seluruh periode 67,98%. Korelasi rolling 30 realized dan close-to-close 0,942, rasio median 1,006 (p10 0,870, p90 1,210, 73,4% hari antara 0,9 dan 1,2). Korelasi per hari |r| dan akar RV 0,652. Realized 30 tertinggi 199,73% (6 Feb 2018).
+- Rasio tertinggi 1,929 (12 Nov 2018) dari 15 Okt 2018: BTC/USDT naik 6.392,49 → 7.410,03 dalam dua jam (`High` 7.680) lalu turun ke 6.860,25, menyumbang 82,7% realized variance jendelanya. Disebut sebagai kemungkinan gejolak USDT, penyebab tidak dipastikan. Bukan masalah data (candle asli), jadi tidak dibuang.
+- Untuk header 2 dan 3: volatilitas bulanan dan half-life memakai realized volatility, uji clustering memakai log return harian.
+
+Header 2 (selesai 24 Des 2026):
+- Per tahun (close-to-close / realized): 2018 84,03 / 96,48; 2019 68,16 / 66,04; 2020 80,95 / 75,18; 2021 80,93 / 86,05; 2022 64,41 / 63,78; 2023 43,57 / 42,52; 2024 52,68 / 52,60; 2025 41,67 / 44,45; 2026 (74 hari) 62,26 / 52,94. Gabungan 2018–2022 76,21% / 78,48%, 2023–2025 46,25% / 46,73% (−39,3% / −40,4%).
+- Tren log realized volatility bulanan 2018–2025 (96 bulan, Newey-West lag 3 dari aturan 4(T/100)^(2/9)): −8,27% per tahun, CI 95% −11,95% sampai −4,44%, p 3,53 × 10⁻⁵, R² 0,259. Garis tren 80,48% (Jan 2018) → 40,62% (Des 2025). Tetap sama dengan lag 6 dan 12, close-to-close bulanan (−8,34%), dan tanpa 2018 (−7,38%, p 0,0018). Autokorelasi residual lag 1 0,44. OLS biasa p 1,22 × 10⁻⁷.
+- Bulan tertinggi Mar 2020 (179,86%), terendah Des 2022 (26,20%). Bulan di atas 60%: 37 dari 60 (2018–2022), 4 dari 36 (2023–2025). 2026: Jan 37,89%, Feb 65,23%, Mar 54,00% (15 hari), garis tren sekitar 40%.
+- Brown-Forsythe 8 tahun penuh: statistik 20,29, p 9,19 × 10⁻²⁷. Tahun berurutan (Holm): 6 dari 7 berbeda nyata, 4 turun dan 2 naik (2020 → 2021 dan 2023 → 2024). 2019 → 2020 tidak berbeda (p Holm 0,742). Arah memakai rata-rata |r − median|, karena simpangan baku 2020 dinaikkan 12 Maret 2020 (2020 → 2021: simpangan baku 80,95 → 80,93, sebaran 2,419 → 3,142% per hari).
+- Kesimpulan: volatilitas turun dalam jangka panjang, tetapi tidak setiap tahun. Uji tidak membedakan tren bertahap dari pergeseran tingkat sekitar 2022–2023. p-value Brown-Forsythe terlalu kecil kalau ada clustering (disebut di keterbatasan, dikaitkan ke header 3).
+- Fase (deskriptif, 21 bull dan 21 bear lengkap): realized gabungan bear 78,78%, bull 61,47% (tanpa 12 Mar 2020 bear 77,08%). Median per fase bear 69,08%, bull 64,60%. 12 dari 20 bear lebih bergejolak daripada bull sebelumnya. 3 fase ≤ 10 hari median 143,38%. Tertinggi bear 6 Jan–5 Feb 2018 (190,39%). 11 fase sejak 2023 semuanya ≤ 64,82%. Bear sementara sejak 6 Okt 2025: 47,07%.
+
+Header 3 (selesai 24 Des 2026):
+- ACF (selang 95% ±0,036, 2.996 hari): r lag 1 −0,067, 2 dari 30 lag di luar selang, Ljung-Box Q(10) p 2,31 × 10⁻³. |r| lag 1 +0,164, lag 30 +0,050, 30 dari 30 di luar selang, Q(10) 488,6, p 1,23 × 10⁻⁹⁸. r² lag 1 +0,091, 5 dari 30 (didominasi 12 Mar 2020). r² ekor dipangkas 0,5%: lag 1 +0,140, 30 dari 30, p 4,31 × 10⁻⁸⁰. ARCH-LM 10 lag: 54,36, p 4,16 × 10⁻⁸ (Holm atas 5 uji, semua tetap nyata).
+- Hari ekstrem (|log return| ≥ 7,31%, 150 hari, tanpa syarat 5,01%): besok ekstrem 12,00% (2,40 kali, p Holm 2,75 × 10⁻³). Lag 2 9,33% (Holm 0,0566, tidak nyata), lag 3 11,33%, lag 5 13,33%, lag 10 5,33% (Holm 0,479), lag 30 7,33%. Dalam 5 hari berikutnya 43,3% lawan 20,2%. Per tahun: 2018 38, 2019 20, 2020 19, 2021 31, 2022 21, 2023 5, 2024 10, 2025 4, 2026 2.
+- Permutation test isyarat bagian 2 (100.000 kali, seed 42): 4 dari 10, rata-rata acak 1,83, p 0,0935. Tidak nyata, jadi isyarat bagian 2 tidak terbukti.
+- Half-life AR(1) log realized variance (HAC): harian φ 0,608, 1,4 hari (1,2–1,6); mingguan (blok 7 hari, 428) φ 0,627, 10,4 hari (7,7–14,7); bulanan (98, tanpa Mar 2026) φ 0,553, 35,6 hari (22,4–63,1). ACF log RV lag 7 0,543, lag 30 0,246, lag 90 0,125, lag 180 0,030 (AR(1) harian memperkirakan 0,031 di lag 7). ACF turun di bawah separuh lag 1 setelah 16 hari. Tambahan di luar rencana: AR(1) mingguan dan bulanan, karena AR(1) harian meremehkan persistensi.
+- Pola mingguan: ACF log RV di kelipatan 7 hari rata-rata 0,336, lag lain 0,231 (lag 6/7/8: 0,474/0,543/0,435).
+
+Header 4 (selesai 24 Des 2026):
+- Deskriptif, median realized vol besok menurut log return hari ini: gerak < 1% 37,60% (turun) / 36,81% (naik); 1–3% 48,02 / 43,84; 3–5% 58,76 / 52,80; 5–10% 81,07 / 70,08; > 10% 141,59 (35 hari) / 110,06 (26 hari). Rasio turun/naik 1,02; 1,10; 1,11; 1,16; 1,29.
+- Regresi log RV besok terhadap kenaikan dan penurunan hari ini (poin %), HAC, 2.966 hari (30 Jan 2018 – 14 Mar 2026). Model utama C (kontrol log RV hari ini, rata-rata log RV 7 dan 30 hari): naik +6,40%, turun +9,29% per poin %, rasio 1,43, p beda 0,0052, R² 0,463. Tanpa 12 Mar 2020: rasio 1,46, p 0,0033. 2018–2022: 1,37, p 0,046. 2023–2026: 1,70, p 0,0074.
+- Model A tanpa kontrol (sesuai rencana awal): rasio 1,10, p 0,232, R² 0,181. Tanpa 12 Mar 2020 p 4,71 × 10⁻⁴. Model B (+ log RV hari ini): rasio 1,49, p 0,031. Model C dipilih sebagai utama karena header 3 menunjukkan persistensi panjang (tambahan di luar rencana).
+
+Catatan pengerjaan: sel header 1–4 (sel 188–221, execution count 73–86) diuji dulu di mini-notebook lalu disisipkan dengan outputnya. Header 2 dan 3 memakai variabel header 1 (`log_return`, `rv_harian`, `tgl_id`, `BULAN`, `HARI_SETAHUN`), header 3 juga `tahun` (sel 202), serta `bulan` dan `sm` (sel 204). Kesimpulan menambah sel "Pilihan ukuran volatilitas" (temuan header 1) di luar format empat sel bagian 3.
