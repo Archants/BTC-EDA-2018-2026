@@ -99,6 +99,7 @@ Sebut di analisis yang relevan:
 ## Aturan analisis
 
 - Setiap bagian dimulai dari pertanyaan dan ditutup dengan insight yang didukung angka dari output.
+- Format sel markdown setelah kode: **Tujuan** satu kalimat, **Insight** paling banyak 3 poin yang masing-masing diawali judul tebal berupa temuannya (lalu 1–2 kalimat dengan angka), dan **Keterbatasan** hanya yang penting. Blok **Keputusan** dan **Catatan** ditulis terpisah.
 - Jalankan kodenya dulu, baru tulis insight. Jangan mengarang atau menebak angka.
 - Bedakan korelasi dari sebab-akibat, dan sebutkan keterbatasannya.
 - Pola waktu (jam, hari, bulan) harus diuji signifikansinya, dengan koreksi untuk pengujian berganda.
