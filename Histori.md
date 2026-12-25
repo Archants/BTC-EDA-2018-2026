@@ -279,7 +279,7 @@ Keputusan pengguna (20 Desember 2026): keempat usulan A–D di bawah disetujui a
 
 ## Temuan bagian 3 (selesai 22 Desember 2026)
 
-Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 3" di akhir `btc_fix.ipynb` (empat sel markdown, sel 184–187).
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 3" di akhir `btc_fix.ipynb` (empat sel markdown, sel 186–189).
 
 
 - Drawdown harian = `Close` / puncak berjalan − 1. Puncak berjalan dimulai dari `Open` 1 Januari 2018 (13.715,65), sama dengan dasar return bagian 2, sehingga drawdown hari pertama −2,45%. Dihitung untuk 2.996 hari, dan hanya 82 hari yang `Close`-nya mencapai puncak baru (drawdown 0%).
@@ -303,6 +303,11 @@ Catatan pengerjaan: sel header 2, 3, dan 4 diuji dulu di mini-notebook (sel impo
 - Pertanyaan pengguna soal tabel header 2 (22 Desember 2026) sudah dijawab: kolom "Total durasi median (hari)" adalah median per kelompok, kelompoknya bertumpuk (−10% memuat −20% dan −50%), episode yang belum pulih ikut dihitung sampai akhir data, dan tabel 5 episode terdalam diurutkan menurut tanggal puncak dengan indeks = peringkat kedalaman.
 - Kesimpulan bagian 3 menyebut galat baku Sharpe seluruh periode sekitar 0,35. Angka ini diturunkan dari selang 95% di output ((1,327 − (−0,041)) / (2 × 1,96)), tidak dicetak langsung oleh sel.
 
+Tambahan header 3, uji VaR di luar sampel (25 Des 2026, sel 179–180), batas dari 365 hari sebelumnya, 2.631 hari sejak 1 Jan 2019, Holm atas 8 uji:
+- Historis 95%: 128 hari (4,87%), Kupiec p Holm 1, setelah melampaui 6,25% lawan 4,80%, beruntun p Holm 1. Historis 99%: 31 hari (1,18%), p Holm 1 dan 1.
+- Normal 95%: 108 hari (4,10%), p Holm 0,209. Normal 99%: 42 hari (1,60%), p Holm 0,0374. Beruntun p Holm 1 pada keduanya.
+- Historis 95% per tahun 2019–2026: 3,6 / 4,4 / 7,4 / 4,1 / 2,5 / 6,8 / 4,4 / 9,5% (2026 hanya 74 hari). Batasnya bergerak dari 3,04% sampai 7,45%.
+
 ## Rencana pengerjaan bagian 4 (volatilitas)
 
 Pertanyaan: apakah BTC makin stabil, dan apakah volatilitas tinggi datang beruntun?
@@ -323,7 +328,7 @@ Judul header di notebook: `## Mengukur Volatilitas`, `## Apakah BTC Makin Stabil
 
 ## Temuan bagian 4 (selesai 25 Desember 2026)
 
-Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 4" di `btc_fix.ipynb` (lima sel markdown, sel 222–226).
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 4" di `btc_fix.ipynb` (lima sel markdown, sel 224–228).
 
 Header 1 (selesai 22 Des 2026):
 - Volatilitas dari log return, jadi volatility seluruh periode 66,47% (bagian 3 memakai simple return: 65,60%). Ini disebut di pembuka bagian 4.
@@ -339,22 +344,24 @@ Header 2 (selesai 24 Des 2026):
 - Tren log realized volatility bulanan 2018–2025 (96 bulan, Newey-West lag 3 dari aturan 4(T/100)^(2/9)): −8,27% per tahun, CI 95% −11,95% sampai −4,44%, p 3,53 × 10⁻⁵, R² 0,259. Garis tren 80,48% (Jan 2018) → 40,62% (Des 2025). Tetap sama dengan lag 6 dan 12, close-to-close bulanan (−8,34%), dan tanpa 2018 (−7,38%, p 0,0018). Autokorelasi residual lag 1 0,44. OLS biasa p 1,22 × 10⁻⁷.
 - Bulan tertinggi Mar 2020 (179,86%), terendah Des 2022 (26,20%). Bulan di atas 60%: 37 dari 60 (2018–2022), 4 dari 36 (2023–2025). 2026: Jan 37,89%, Feb 65,23%, Mar 54,00% (15 hari), garis tren sekitar 40%.
 - Brown-Forsythe 8 tahun penuh: statistik 20,29, p 9,19 × 10⁻²⁷. Tahun berurutan (Holm): 6 dari 7 berbeda nyata, 4 turun dan 2 naik (2020 → 2021 dan 2023 → 2024). 2019 → 2020 tidak berbeda (p Holm 0,742). Arah memakai rata-rata |r − median|, karena simpangan baku 2020 dinaikkan 12 Maret 2020 (2020 → 2021: simpangan baku 80,95 → 80,93, sebaran 2,419 → 3,142% per hari).
-- Kesimpulan: volatilitas turun dalam jangka panjang, tetapi tidak setiap tahun. Uji tidak membedakan tren bertahap dari pergeseran tingkat sekitar 2022–2023. p-value Brown-Forsythe terlalu kecil kalau ada clustering (disebut di keterbatasan, dikaitkan ke header 3).
+- Revisi 25 Des 2026 (sel 206): satu patahan tingkat mulai Okt 2022 (−36,0%) R² 0,313, BIC 70,4 (patahan dihitung sebagai parameter), tren linear R² 0,259, BIC 73,1. Tren di dalam 2018–2022 −5,25% per tahun (p 0,25), di dalam 2023–2025 −1,25% (p 0,85).
+- Kesimpulan: volatilitas lebih rendah sejak sekitar akhir 2022, tetapi belum terbukti turun bertahap. Angka −8,27% per tahun adalah kemiringan garis tren, bukan penurunan tiap tahun. p-value Brown-Forsythe terlalu kecil kalau ada clustering (disebut di keterbatasan, dikaitkan ke header 3).
 - Fase (deskriptif, 21 bull dan 21 bear lengkap): realized gabungan bear 78,78%, bull 61,47% (tanpa 12 Mar 2020 bear 77,08%). Median per fase bear 69,08%, bull 64,60%. 12 dari 20 bear lebih bergejolak daripada bull sebelumnya. 3 fase ≤ 10 hari median 143,38%. Tertinggi bear 6 Jan–5 Feb 2018 (190,39%). 11 fase sejak 2023 semuanya ≤ 64,82%. Bear sementara sejak 6 Okt 2025: 47,07%.
 
 Header 3 (selesai 24 Des 2026):
 - ACF (selang 95% ±0,036, 2.996 hari): r lag 1 −0,067, 2 dari 30 lag di luar selang, Ljung-Box Q(10) p 2,31 × 10⁻³. |r| lag 1 +0,164, lag 30 +0,050, 30 dari 30 di luar selang, Q(10) 488,6, p 1,23 × 10⁻⁹⁸. r² lag 1 +0,091, 5 dari 30 (didominasi 12 Mar 2020). r² ekor dipangkas 0,5%: lag 1 +0,140, 30 dari 30, p 4,31 × 10⁻⁸⁰. ARCH-LM 10 lag: 54,36, p 4,16 × 10⁻⁸ (Holm atas 5 uji, semua tetap nyata).
 - Hari ekstrem (|log return| ≥ 7,31%, 150 hari, tanpa syarat 5,01%): besok ekstrem 12,00% (2,40 kali, p Holm 2,75 × 10⁻³). Lag 2 9,33% (Holm 0,0566, tidak nyata), lag 3 11,33%, lag 5 13,33%, lag 10 5,33% (Holm 0,479), lag 30 7,33%. Dalam 5 hari berikutnya 43,3% lawan 20,2%. Per tahun: 2018 38, 2019 20, 2020 19, 2021 31, 2022 21, 2023 5, 2024 10, 2025 4, 2026 2.
+- Revisi 25 Des 2026 (sel 215): klaim lama "pengaruh hilang dalam sekitar 10 hari" salah, karena hanya bersandar pada satu lag. Rata-rata peluang per kelompok lag, dibandingkan pengacakan di dalam tahun yang sama (5.000 kali, p Holm): lag 1–10 10,33% lawan 6,58% (0,0008), 11–20 8,27% lawan 6,56% (0,0052), 21–30 8,40% lawan 6,50% (0,0024), 31–60 6,42% lawan 6,43% (0,515).
 - Permutation test isyarat bagian 2 (100.000 kali, seed 42): 4 dari 10, rata-rata acak 1,83, p 0,0935. Tidak nyata, jadi isyarat bagian 2 tidak terbukti.
 - Half-life AR(1) log realized variance (HAC): harian φ 0,608, 1,4 hari (1,2–1,6); mingguan (blok 7 hari, 428) φ 0,627, 10,4 hari (7,7–14,7); bulanan (98, tanpa Mar 2026) φ 0,553, 35,6 hari (22,4–63,1). ACF log RV lag 7 0,543, lag 30 0,246, lag 90 0,125, lag 180 0,030 (AR(1) harian memperkirakan 0,031 di lag 7). ACF turun di bawah separuh lag 1 setelah 16 hari. Tambahan di luar rencana: AR(1) mingguan dan bulanan, karena AR(1) harian meremehkan persistensi.
 - Pola mingguan: ACF log RV di kelipatan 7 hari rata-rata 0,336, lag lain 0,231 (lag 6/7/8: 0,474/0,543/0,435).
 
 Header 4 (selesai 24 Des 2026):
 - Deskriptif, median realized vol besok menurut log return hari ini: gerak < 1% 37,60% (turun) / 36,81% (naik); 1–3% 48,02 / 43,84; 3–5% 58,76 / 52,80; 5–10% 81,07 / 70,08; > 10% 141,59 (35 hari) / 110,06 (26 hari). Rasio turun/naik 1,02; 1,10; 1,11; 1,16; 1,29.
-- Regresi log RV besok terhadap kenaikan dan penurunan hari ini (poin %), HAC, 2.966 hari (30 Jan 2018 – 14 Mar 2026). Model utama C (kontrol log RV hari ini, rata-rata log RV 7 dan 30 hari): naik +6,40%, turun +9,29% per poin %, rasio 1,43, p beda 0,0052, R² 0,463. Tanpa 12 Mar 2020: rasio 1,46, p 0,0033. 2018–2022: 1,37, p 0,046. 2023–2026: 1,70, p 0,0074.
+- Regresi log RV besok terhadap kenaikan dan penurunan hari ini (poin %), HAC, 2.966 hari (30 Jan 2018 – 14 Mar 2026). Model utama C (kontrol log RV hari ini, rata-rata log RV 7 dan 30 hari): naik +6,40%, turun +9,29% per poin %, rasio 1,43, p beda 0,0052, R² 0,463. Tanpa 12 Mar 2020: rasio 1,46, p 0,0033. 2018–2022: 1,37, p 0,046. 2023–2026: 1,70, p 0,0074. Selisih antar periode tidak nyata (p 0,126, revisi 25 Des 2026, sel 222), jadi jangan ditulis "makin kuat".
 - Model A tanpa kontrol (sesuai rencana awal): rasio 1,10, p 0,232, R² 0,181. Tanpa 12 Mar 2020 p 4,71 × 10⁻⁴. Model B (+ log RV hari ini): rasio 1,49, p 0,031. Model C dipilih sebagai utama karena header 3 menunjukkan persistensi panjang (tambahan di luar rencana).
 
-Catatan pengerjaan: sel header 1–4 (sel 188–221, execution count 73–86) diuji dulu di mini-notebook lalu disisipkan dengan outputnya. Header 2 dan 3 memakai variabel header 1 (`log_return`, `rv_harian`, `tgl_id`, `BULAN`, `HARI_SETAHUN`), header 3 juga `tahun` (sel 202), serta `bulan` dan `sm` (sel 204). Kesimpulan menambah sel "Pilihan ukuran volatilitas" (temuan header 1) di luar format empat sel bagian 3.
+Catatan pengerjaan: sel header 1–4 (sel 190–223, execution count 73–86) diuji dulu di mini-notebook lalu disisipkan dengan outputnya. Header 2 dan 3 memakai variabel header 1 (`log_return`, `rv_harian`, `tgl_id`, `BULAN`, `HARI_SETAHUN`), header 3 juga `tahun` (sel 204), serta `bulan` dan `sm` (sel 206). Kesimpulan menambah sel "Pilihan ukuran volatilitas" (temuan header 1) di luar format empat sel bagian 3.
 
 ## Rencana pengerjaan bagian 5 (volume dan taker)
 
@@ -393,7 +400,7 @@ Catatan dari bagian sebelumnya yang dipakai di bagian 5:
 
 ## Temuan bagian 5 (selesai 25 Desember 2026)
 
-Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 5" di `btc_fix.ipynb` (sel 253–256).
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 5" di `btc_fix.ipynb` (sel 255–258).
 
 Header 1 (selesai 25 Des 2026):
 - Hari promo = 8 Jul 2022 – 21 Mar 2023 (257 hari, 8,6%), memuat 35,1% volume BTC dan 25,3% volume USDT. Hari pertama hanya sebagian (mulai 14:00).
@@ -425,7 +432,7 @@ Header 4 (selesai 25 Des 2026):
 - Sumbangan imbalance kalau penilaian mulai 2021 / 2022 / 2023 / 2024 / 2025: +0,308 / +0,353 / +0,162 / +0,678 / +0,813% (p 0,009 / 0,011 / 0,038 / 0,005 / 0,024). Tanggal ini dicoba setelah hasil pertama terlihat.
 - Keputusan C: uji yang ditetapkan di awal tidak lolos, jadi imbalance tidak otomatis jadi calon strategi bagian 7. Tanyakan ke pengguna saat merencanakan bagian 7.
 
-Catatan pengerjaan: Header 1 ada di sel 227–235 (execution count 164–166) header 2 di sel 236–242 (167–169), header 3 di sel 243–247 (170–171), header 4 di sel 248–252 (172–173), dan kesimpulan di sel 253–256 (markdown saja). Sel kode diuji di mini-notebook lalu disisipkan dengan outputnya. Setelah itu notebook (257 sel) lolos Run All pada salinan di luar proyek (25 Des 2026). Teks keterangan tabel di sel 230 diganti saat peninjauan (25 Des 2026), tanpa mengubah angka.
+Catatan pengerjaan: Header 1 ada di sel 229–237 (execution count 164–166) header 2 di sel 238–244 (167–169), header 3 di sel 245–249 (170–171), header 4 di sel 250–254 (172–173), dan kesimpulan di sel 255–258 (markdown saja). Sel kode diuji di mini-notebook lalu disisipkan dengan outputnya. Setelah itu notebook (257 sel) lolos Run All pada salinan di luar proyek (25 Des 2026). Teks keterangan tabel di sel 232 diganti saat peninjauan (25 Des 2026), tanpa mengubah angka.
 
 Variabel yang bisa dipakai header lain di bagian 5: `data_harian`, `data_jam`, `imb_harian`, `imb_jam`, `imb_jam_penuh` (jam yang hilang = NaN), `log_return`, `log_return_jam`, `promo`, `promo_jam`, `r_jam_penuh`, `deret`, `LAG_UJI`, `uji_mendahului()`, `uji_utama`, `PROMO_AWAL`, `PROMO_AKHIR`, `tahun`, `tgl_id`, `sm`.
 
@@ -473,7 +480,7 @@ Catatan dari bagian sebelumnya yang dipakai di bagian 6:
 
 ## Temuan bagian 6 (selesai 25 Desember 2026)
 
-Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 6" di `btc_fix.ipynb` (sel 279–282).
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 6" di `btc_fix.ipynb` (sel 283–286).
 
 Header 1 (selesai 25 Des 2026, jam mulai candle dalam UTC):
 - Data: 2.967 hari lengkap (volume), 2.966 (gerak), 71.753 return per jam. Ukuran relatif = nilai jam dibagi rata-rata 24 jam hari yang sama.
@@ -506,14 +513,18 @@ Header 3 (selesai 25 Des 2026):
 Header 4 (selesai 25 Des 2026):
 - p Holm enam uji per sampel. Volume dan gerak (jam dan hari) nyata di semua sampel, paling besar 3,23 × 10⁻¹⁷. Return per jam: semua 4,58 × 10⁻⁴, 2018–2022 1,53 × 10⁻⁴, 2023–2026 0,029, tanpa promo 3,83 × 10⁻⁵, tanpa 12 Mar 2020 8,29 × 10⁻⁴. Return per hari: 0,167 / 0,519 / 0,177 / 0,178 / 0,235 (tidak nyata di semua sampel).
 - Korelasi profil 2018–2022 dan 2023–2026: jam volume 0,87, gerak 0,67, return 0,02. Hari volume 0,99, gerak 0,98, return 0,78.
-- Lebih tajam sejak 2023 (deskriptif, belum diuji): volume 14:00 UTC 1,32 → 1,72, gerak tertinggi 1,25 (00:00) → 1,55 (14:00). Akhir pekan dibagi hari kerja: volume 0,72 → 0,50, gerak 0,79 → 0,58.
+- Lebih tajam pada 2023–2026 (sudah diuji, lihat tambahan header 4 di bawah): volume 14:00 UTC 1,32 → 1,72, gerak tertinggi 1,25 (00:00) → 1,55 (14:00). Akhir pekan dibagi hari kerja: volume 0,72 → 0,50, gerak 0,79 → 0,58.
 - Terbaik 2018–2022 dicek pada 2023–2026: jam 21:00 +4,55 → +2,77 bps (95% −0,11 sampai +5,65, peringkat 3 dari 24, p Holm 0,156, setelah biaya 20 bps −17,23). Rabu +21,74 → +48,37 bps (+5,70 sampai +91,04, peringkat 1 dari 7, p Holm 0,156, setelah biaya +28,37).
 - Cek terpisah di luar notebook, rotasi acak (2.000 kali): return per jam 2018–2022 p 0,0025, 2023–2026 p 0,064. Return per hari 0,556 dan 0,182. Jadi pola arah per jam pada 2023–2026 rapuh.
 - Keputusan C: pola arah tidak terbukti bertahan, jadi jam dan hari tidak otomatis jadi calon strategi bagian 7. Rabu disebutkan saat merencanakan bagian 7, supaya pengguna yang memutuskan.
 
-Catatan pengerjaan: Pembuka bagian 6 ada di sel 257–258, header 1 di sel 259–263 (execution count 97–98), header 2 di sel 264–268 (99–100), header 3 di sel 269–273 (101–102), header 4 di sel 274–278 (103–104), dan kesimpulan di sel 279–282 (markdown saja). Notebook sekarang berisi 283 sel. Sel kode diuji di mini-notebook, lalu disisipkan dengan outputnya.
+Catatan pengerjaan: Pembuka bagian 6 ada di sel 259–260, header 1 di sel 261–265 (execution count 97–98), header 2 di sel 266–270 (99–100), header 3 di sel 271–275 (101–102), header 4 di sel 276–282 (103–104), dan kesimpulan di sel 283–286 (markdown saja). Notebook sekarang berisi 283 sel. Sel kode diuji di mini-notebook, lalu disisipkan dengan outputnya.
 
 Variabel dan fungsi yang bisa dipakai header lain di bagian 6: `data_jam`, `data_harian`, `berurutan_jam`, `log_return_jam`, `log_return`, `rv_harian`, `ukuran_jam`, `ukuran_hari`, `jam`, `hari`, `minggu_jam`, `minggu_hari`, `HARI`, `model_jam`, `model_hari`, `uji_utama_waktu`, `relatif_hari()`, `relatif_minggu()`, `regresi_kelompok()`, `uji_sama_rata()`, `beda_dari_rata()`, `tulis_p()`, `relatif_168()`, `per_hari` (gerak relatif 15 menit, satu baris per hari), `panas_ny`, `panas_london`, `hari_kerja`, `minggu_15m`, `uji_geser`.
+
+Tambahan header 4, uji perubahan pola (25 Des 2026, sel 279–280), nilai mingguan, HAC lag 8 minggu, Holm atas empat uji, 2018–2022 → 2023–2026:
+- Akhir pekan (1 = rata-rata minggu itu): volume 0,78 → 0,59 (p Holm 1,13e-16), gerak 0,84 → 0,66 (1,88e-10). Pukul 14:00 UTC (1 = rata-rata hari itu): volume 1,32 → 1,72 (7,24e-16), gerak 1,18 → 1,55 (1,88e-10). Tetap nyata tanpa minggu promo dan dengan lag 26 minggu.
+- Perubahannya sudah mulai pada 2022, jadi jangan ditulis "sejak 2023". Volume akhir pekan 2018–2026: 0,83 / 0,84 / 0,77 / 0,80 / 0,69 / 0,60 / 0,55 / 0,60 / 0,68.
 
 ## Rencana pengerjaan bagian 7 (uji strategi)
 
@@ -547,7 +558,7 @@ Keputusan pengguna:
 - **A. Perbandingan utama dimulai 20 Juli 2018**, karena MA200 baru tersedia 19 Juli 2018. Kalau dimulai Januari, strategi tren memegang kas selama penurunan awal 2018 tanpa sinyal apa pun. Pembandingnya dihitung ulang, bukan +430,41%. Header 2 tetap memakai data sejak 1 Januari 2018.
 - **B. Imbalance taker dan hari Rabu tidak diuji.**
 - **C. MA200 tetap aturan utama apa pun hasilnya.** Panjang MA lain hanya untuk melihat kepekaan.
-- **D. DCA rutin dari gaji tidak dibahas.**
+- **D. DCA rutin dari gaji tidak dibahas.** Diganti pada 25 Desember 2026: pengguna meminta simulasi menabung rutin ditambahkan sebagai header 5. Simulasi DCA 12 bulan di header 2 tidak diubah.
 
 Pemeriksaan awal (25 Des 2026, hanya struktur, hasil strategi sengaja tidak dilihat): 2.796 hari return bersama. MA200 berganti posisi 60 kali (28 pada 2018–2022, 32 pada 2023–2026), 37 konfirmasi fase sejak 19 Juli 2018. Selisih `Open` besok dan `Close` hari ini: median 0 bps, p99 8 bps, terbesar 42,61 bps, jadi eksekusi di `Close` hampir sama dengan `Open` besok. MA250 baru tersedia setelah awal jendela (2.746 hari).
 
@@ -566,7 +577,7 @@ Catatan dari bagian sebelumnya yang dipakai di bagian 7:
 
 ## Temuan bagian 7 (selesai 25 Desember 2026)
 
-Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 7" di `btc_fix.ipynb` (sel 309–312).
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 7" di `btc_fix.ipynb` (sel 320–324).
 
 Header 1 (selesai 25 Des 2026):
 - Beli di `Close` 19 Juli 2018 (7.466,21), return pertama 20 Juli 2018, 2.796 hari, modal 1.000 USDT, biaya beli 0,1%. BTC di akhir data tidak dijual.
@@ -596,6 +607,73 @@ Header 4 (selesai 25 Des 2026):
 - Biaya impas MA200 0,140% per sisi. Tren lebih baik dari 11 varian: Sharpe 10, CAGR 7, drawdown 11.
 - Sesuai keputusan C, MA yang lebih pendek tidak dipilih walaupun hasilnya lebih baik.
 
-Variabel yang bisa dipakai header lain: `uji`, `geser`, `kepekaan`, `impas`, `sinyal_ma200`, `sinyal_fase`, `strategi`, `ringkasan`, `rincian_transaksi()`, `nilai_tren()`, `tiga`, `WARNA`, `CICILAN`, `HORIZON`, `banding` (nilai akhir per tanggal mulai, kunci 12 dan 36), `bandingkan_dca(horizon, biaya)`, `data_harian`, `harga`, `return_harian`, `ma200`, `MODAL`, `BIAYA`, `TANGGAL_BELI`, `MULAI`, `HARI_SETAHUN`, `selalu_pegang`, `beli_sekali`, `jalankan(sinyal, biaya, mulai)`, `hitung_drawdown()`, `ringkas()`, `tgl_id()`. `jalankan()` memakai sinyal 0/1 dan menggesernya satu hari sendiri, jadi sinyal jangan digeser lagi.
+Tambahan header 4, bunga kas tetap (25 Des 2026, sel 313–314):
+- Nilai akhir pada bunga 0 / 1 / 3 / 5% per tahun: MA200 9.967 / 10.301 / 10.993 / 11.717, fase 20% 9.120 / 9.367 / 9.873 / 10.395, beli sekali tetap 9.734.
+- Selisih Sharpe MA200 dan beli sekali (kelebihan return di atas bunga): 3% +0,114 (95% −0,425 sampai +0,647, p 0,673), 5% +0,120 (−0,419 sampai +0,653, p 0,657).
 
-Catatan pengerjaan: header 1 di sel 283–289, header 2 di sel 290–294, header 3 di sel 295–301, header 4 di sel 302–308, kesimpulan di sel 309–312 (markdown saja). Atas permintaan pengguna, sel 290, 293, dan 294 diperjelas: 12 dan 36 bulan adalah waktu pengecekan nilai, bukan jumlah cicilan, dan setiap titik grafik adalah satu simulasi terpisah.
+Header 5 (ditambahkan 25 Des 2026, sesudah hasil header lain terlihat), menabung 100 USDT uang baru per bulan, biaya 0,1%, tidak pernah dijual:
+- Sampai 15 Maret 2026, mulai 1 Januari 2018 / 2019 / 2020 / 2021 / 2022 / 2023 / 2024 / 2025: nilai akhir dibagi setoran 4,71 / 3,99 / 2,67 / 1,77 / 1,80 / 1,50 / 0,96 / 0,77 kali; XIRR 36,6 / 38,0 / 31,8 / 22,2 / 28,8 / 26,6 / −3,4 / −35,2% per tahun.
+- Sejak 2018: 99 setoran, 9.900 menjadi 46.591 USDT. Rasio terendah 0,44 (15 Des 2018), puncak 79.087 (6 Okt 2025), di bawah total setoran 16,3% hari, terakhir 15 Apr 2020.
+- Semua tanggal mulai, 12 / 36 / 60 bulan (2.631 / 1.900 / 1.170 tanggal, setara 8,2 / 2,7 / 1,6 jendela terpisah), dinilai sebulan setelah setoran terakhir: berakhir rugi 26,2 / 5,2 / 0,0%; terburuk 0,45 / 0,89 / 1,54 kali; median 1,32 / 2,14 / 3,12 kali; XIRR median 62,9 / 56,2 / 47,3%. Pada 1.170 tanggal mulai yang sama: rugi 19,7 / 8,5 / 0,0%.
+- Cek: rasio 12 bulan sama dengan DCA 12 cicilan di header 2, karena tanggal belinya sama. Bedanya hanya asal uangnya.
+
+Variabel yang bisa dipakai header lain: `SETORAN`, `xirr()`, `jalur_menabung()`, `menabung_semua()`, `jalur`, `tabung`, `uji`, `geser`, `kepekaan`, `impas`, `sinyal_ma200`, `sinyal_fase`, `strategi`, `ringkasan`, `rincian_transaksi()`, `nilai_tren()`, `tiga`, `WARNA`, `CICILAN`, `HORIZON`, `banding` (nilai akhir per tanggal mulai, kunci 12 dan 36), `bandingkan_dca(horizon, biaya)`, `data_harian`, `harga`, `return_harian`, `ma200`, `MODAL`, `BIAYA`, `TANGGAL_BELI`, `MULAI`, `HARI_SETAHUN`, `selalu_pegang`, `beli_sekali`, `jalankan(sinyal, biaya, mulai)`, `hitung_drawdown()`, `ringkas()`, `tgl_id()`. `jalankan()` memakai sinyal 0/1 dan menggesernya satu hari sendiri, jadi sinyal jangan digeser lagi.
+
+Catatan pengerjaan: header 1 di sel 287–293, header 2 di sel 294–298, header 3 di sel 299–305, header 4 di sel 306–314, header 5 di sel 315–319, kesimpulan di sel 320–324 (markdown saja). Atas permintaan pengguna, sel 294, 297, dan 298 diperjelas: 12 dan 36 bulan adalah waktu pengecekan nilai, bukan jumlah cicilan, dan setiap titik grafik adalah satu simulasi terpisah.
+
+## Rencana pengerjaan bagian 8 (kesimpulan)
+
+Status: disetujui pengguna (25 Des 2026), termasuk usulan A dan B. Sudah dikerjakan.
+
+Pertanyaan: apa lima temuan utama dan keterbatasannya?
+
+Prinsip: tidak ada analisis atau uji baru. Bagian ini harus bisa dibaca sendiri oleh orang yang tidak membaca bagian 0–7, jadi istilah teknis dijelaskan singkat dan setiap temuan menunjuk bagian asalnya. Sel baru ditambahkan di akhir notebook (setelah sel 324), sekitar 9 sel.
+
+Lima temuan:
+1. **Return besar, tetapi bergantung pada segelintir hari** (bagian 2): +430,41% sejak 1 Januari 2018 (CAGR 22,54%), tinggal +30,50% tanpa 10 hari terbaik.
+2. **Imbalannya dibayar dengan kerugian dalam dan lama** (bagian 1 dan 3): drawdown maksimum −81,18%, pulih setelah 1.046 hari sejak puncak, 97,26% hari di bawah puncak. Sharpe 0,64 (95% −0,04 sampai 1,33).
+3. **Volatilitas lebih rendah sejak 2023, tetapi gejolak tetap datang beruntun** (bagian 4): 76,21% menjadi 46,25% (2018–2022 lawan 2023–2025). Belum terbukti turun bertahap.
+4. **Volume, tekanan beli, dan waktu memberi tahu besar gerak atau aktivitas, bukan arah harga berikutnya** (bagian 5 dan 6): korelasi imbalance dengan return 0,393 pada hari yang sama dan 0,022 untuk besok. Volume akhir pekan sekitar 37% lebih rendah, sedangkan jam hanya menjelaskan 0,06% variasi return.
+5. **Tidak ada strategi yang terbukti paling baik** (bagian 7): selisih Sharpe MA200 dan beli sekali +0,10 (95% −0,44 sampai +0,64). Yang konsisten hanya drawdown yang lebih ringan (−64,04% lawan −76,63%, sejak 19 Juli 2018).
+
+Header:
+1. **Lima Temuan Utama** (`## Lima Temuan Utama`):
+   - Pembuka: jawaban singkat dan tabel lima temuan (temuan, angka kunci, bagian asal).
+   - Sel kode 1: muat ulang data, hitung ulang angka kunci temuan 1–4 yang bisa dihitung langsung dari `data/processed/`, dan tampilkan sebagai tabel. Angka hasil uji statistik dan simulasi strategi dikutip dari bagian asalnya, tidak dihitung ulang.
+   - Sel kode 2: satu grafik ringkasan tiga panel dengan sumbu waktu yang sama: harga (skala log), drawdown, dan volatilitas rolling 30 hari. Satu legenda bersama di bawah.
+   - Insight setelah tiap sel kode, format biasa.
+2. **Seberapa Kuat Buktinya?** (`## Seberapa Kuat Buktinya?`): tabel klaim menurut kekuatan bukti, tanpa kode:
+   - Didukung kuat: volatilitas mengelompok, volatilitas 2023–2025 lebih rendah, pola volume jam dan akhir pekan, ekor gemuk, hubungan imbalance dan return pada hari yang sama.
+   - Ada, tetapi lemah atau belum pasti: imbalance ke return besok (p Holm 0,017, gagal di ramalan luar sampel), Sharpe di atas 0, bentuk penurunan volatilitas (bertahap atau sekali bergeser).
+   - Tidak terbukti: MA200 lebih baik daripada beli sekali, jam atau hari terbaik yang menguntungkan, hari terbaik berdekatan dengan hari terburuk, pola halving (sampel terlalu sedikit, tidak diuji).
+3. **Keterbatasan** (`## Keterbatasan`): paling banyak lima poin: satu bursa dan USDT, sedikit siklus, batas hari UTC, banyak uji pada data yang sama (koreksi Holm hanya di dalam tiap kelompok uji), dan biaya yang tidak dihitung (*spread*, *slippage*, pajak). Ditutup dengan kalimat bahwa isinya bukan saran investasi.
+
+Yang harus dijaga: sebut tanggal mulai di setiap return, jelaskan arti "DCA", tulis "tidak terbukti lebih baik", dan jangan memakai 2026 (74 hari) sebagai tahun penuh.
+
+Setelah notebook selesai: jalankan ulang seluruh salinan notebook, cocokkan setiap angka dengan bagian asalnya, lalu perbarui status di `README.md` dan pindahkan rencana ini ke `Histori.md`.
+
+Hal yang perlu diputuskan pengguna:
+- A. Bagian "Temuan Utama" singkat (lima poin) di `README.md`. Usulan: ya.
+- B. Kesimpulan bagian 2 masih menulis hari terbaik dan terburuk "tampaknya berdekatan", padahal bagian 4 tidak membuktikannya. Usulan: tambahkan satu kalimat rujukan ke bagian 4.
+
+## Temuan bagian 8 (selesai 25 Desember 2026)
+
+- Tidak ada temuan baru. Sel kode pertama menghitung ulang 16 angka kunci temuan 1–4 dari `data/processed/`, dan semuanya sama dengan bagian asalnya. Volume akhir pekan dihitung dari data harian relatif terhadap rata-rata minggu itu, hanya minggu lengkap: −36,6% (bagian 6 menulis sekitar 37%).
+- Angka baru di grafik: rolling 30 hari tertinggi 211,78% (6 Apr 2020), di akhir data 49,12%.
+- Usulan A: "Temuan Utama" ditambahkan ke `README.md`. Usulan B: kesimpulan bagian 2 (header "Return bergantung pada segelintir hari") diberi rujukan ke uji bagian 4.
+- Sel baru tidak memakai `assert` berangka tetap dan tidak menyebut nomor sel. Format angkanya Indonesia, lewat fungsi `angka_id()`.
+
+Catatan pengerjaan: bagian 8 di sel 325–333 (execution count 120–121). Pembuka 325–326, header 1 di 327–331, header 2 di 332, header 3 di 333.
+
+### Catatan untuk bagian 8 yang sebelumnya ada di `Konteks.md`
+
+Bagian 8 (kesimpulan): ambil angka dari kesimpulan tiap bagian di `btc_fix.ipynb`, atau dari `Histori.md`.
+- Dari bagian 7: tidak ada strategi yang terbukti paling baik. Beli sekali menang atas DCA pada 64,8% tanggal mulai (12 bulan, sejak 1 Januari 2018). Selisih Sharpe MA200 dan beli sekali +0,10 (95% −0,44 sampai +0,64, p Holm 1,000), drawdown maksimum −64,04% lawan −76,63%.
+- Kata "DCA" punya dua arti di bagian 7, jadi selalu jelaskan: modal yang sudah ada dan dicicil 12 bulan (header 2), atau menabung rutin dari uang baru (header 5).
+- Menabung 100 USDT per bulan sejak 1 Januari 2018: 9.900 menjadi 46.591 USDT (4,71 kali, XIRR 36,6%). Berakhir rugi 26,2% (12 bulan), 5,2% (36 bulan), 0% (60 bulan, hanya setara 1,6 jendela terpisah). XIRR jangan dibandingkan langsung dengan CAGR beli sekali.
+- Return sejak 1 Januari 2018 (+430,41%, tanpa biaya) dan sejak 19 Juli 2018 (+873,41%, biaya 0,1%) berbeda jauh, jadi tanggal mulainya harus selalu disebut.
+- Dari bagian 4 (direvisi 25 Desember 2026): volatilitas 2023–2025 sekitar 40% lebih rendah daripada 2018–2022, tetapi belum terbukti turun bertahap. Jangan tulis "turun 8,27% setiap tahun". Pengaruh hari ekstrem bertahan sampai sekitar 30 hari, bukan 10. Asimetri tidak terbukti makin kuat sejak 2023 (p 0,126).
+- Dari bagian 3: VaR historis dari 365 hari sebelumnya cukup akurat di luar sampel (terlampaui 4,87% dan 1,18%, target 5% dan 1%).
+- Dari bagian 6: akhir pekan makin sepi dan pukul 14:00 UTC makin ramai pada 2023–2026 (p Holm < 0,001), tetapi sudah mulai pada 2022. Jangan tulis "sejak 2023".
+- Dengan bunga kas 3% per tahun, nilai akhir MA200 10.993 USDT, bukan 9.967. Keunggulan Sharpe-nya tetap tidak terbukti (p 0,673).
+- Tulis "tidak terbukti lebih baik", bukan "sama saja", karena selang kepercayaannya lebar.

@@ -2,7 +2,19 @@
 
 Exploratory Data Analysis (EDA) terhadap harga historis Bitcoin dari Januari 2018 sampai Maret 2026. Fokusnya adalah memahami pola harga, tren, dan volatilitas BTC, serta mengukur risiko dan imbal hasil harian.
 
-> **Status:** notebook analisis sedang dikerjakan di `btc_fix.ipynb`.
+> **Status:** analisis (bagian 0–8) selesai di `btc_fix.ipynb`. Dashboard belum dikerjakan.
+
+## Temuan Utama
+
+Berlaku untuk BTC/USDT di Binance, 1 Januari 2018 sampai 15 Maret 2026.
+
+1. **Return besar, tetapi bergantung pada segelintir hari.** BTC naik 430,41% (22,54% per tahun), tetapi hanya 30,50% tanpa 10 hari terbaik.
+2. **Kerugiannya dalam, dan pulihnya lama.** Harga pernah turun 81,18% dari puncak dan butuh 1.046 hari untuk kembali.
+3. **Volatilitas 2023–2025 sekitar 40% lebih rendah daripada 2018–2022.** Namun gejolak tetap datang beruntun.
+4. **Volume, tekanan beli, dan waktu menandai aktivitas, bukan arah harga berikutnya.** Korelasi tekanan beli dengan return 0,393 pada hari yang sama, tetapi hanya 0,022 untuk besok.
+5. **Tidak ada strategi yang terbukti paling baik.** Mengikuti tren MA200 menurunkan drawdown maksimum (−64,04% dibandingkan −76,63% untuk beli sekali, sejak 19 Juli 2018), tetapi keunggulan Sharpe-nya tidak terbukti.
+
+Kekuatan bukti dan keterbatasannya dibahas di bagian 8 notebook.
 
 ## Dataset
 
@@ -57,7 +69,7 @@ Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashb
 ├── data/                  # dataset CSV mentah (ikut di-push)
 │   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv
 ├── dashboard/             # dashboard Streamlit (belum dikerjakan)
-├── btc_fix.ipynb          # notebook analisis (dalam pengerjaan)
+├── btc_fix.ipynb          # notebook analisis
 ├── .gitignore
 └── README.md
 ```
