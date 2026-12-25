@@ -12,6 +12,7 @@ Isi:
 7. Rencana pengerjaan dan temuan bagian 3
 8. Rencana pengerjaan dan temuan bagian 4
 9. Rencana pengerjaan dan temuan bagian 5
+10. Rencana pengerjaan dan temuan bagian 6
 
 ## Masalah data (rincian lengkap)
 
@@ -426,3 +427,89 @@ Header 4 (selesai 25 Des 2026):
 Catatan pengerjaan: Header 1 ada di sel 227–235 (execution count 164–166) header 2 di sel 236–242 (167–169), header 3 di sel 243–247 (170–171), header 4 di sel 248–252 (172–173), dan kesimpulan di sel 253–256 (markdown saja). Sel kode diuji di mini-notebook lalu disisipkan dengan outputnya. Setelah itu notebook (257 sel) lolos Run All pada salinan di luar proyek (25 Des 2026). Teks keterangan tabel di sel 230 diganti saat peninjauan (25 Des 2026), tanpa mengubah angka.
 
 Variabel yang bisa dipakai header lain di bagian 5: `data_harian`, `data_jam`, `imb_harian`, `imb_jam`, `imb_jam_penuh` (jam yang hilang = NaN), `log_return`, `log_return_jam`, `promo`, `promo_jam`, `r_jam_penuh`, `deret`, `LAG_UJI`, `uji_mendahului()`, `uji_utama`, `PROMO_AWAL`, `PROMO_AKHIR`, `tahun`, `tgl_id`, `sm`.
+
+## Rencana pengerjaan bagian 6 (pola waktu)
+
+Status: disetujui pengguna (25 Des 2026), termasuk usulan A–C di bawah.
+
+Pertanyaan: jam dan hari apa yang paling aktif, dan apakah polanya signifikan?
+
+Data: `btc_1h_clean.csv` untuk pola jam dan hari, `btc_15m_clean.csv` untuk header 3. Semua waktu UTC. Return hanya antar candle berurutan. Tidak perlu library baru.
+
+Tiga ukuran, dipakai untuk jam dan untuk hari:
+- **Volume relatif**: porsi volume jam itu dari total hari yang sama, dan volume hari itu dibagi rata-rata minggu yang sama (Senin–Minggu). Tingkat volume tiap tahun dan promo Binance jadi tidak mendominasi.
+- **Gerak relatif**: |log return| jam itu dibagi rata-rata hari yang sama, dan akar realized variance hari itu dibagi rata-rata minggu yang sama.
+- **Arah**: log return biasa dalam bps, tidak dibuat relatif.
+
+Header:
+1. **Pola jam** (`## Pola Jam`): profil 24 jam untuk ketiga ukuran dengan selang 95%, jam tersibuk dan tersepi, lalu ujinya.
+2. **Pola hari** (`## Pola Hari dalam Minggu`): hal yang sama untuk Senin sampai Minggu, ditambah akhir pekan dibandingkan hari kerja. Menjawab isyarat bagian 4 (ACF lebih tinggi di kelipatan 7 hari).
+3. **Kaitan dengan jam pasar AS** (`## Apakah Mengikuti Jam Pasar AS?`): heatmap hari × jam, lalu profil 15 menit saat waktu musim panas dan musim dingin New York. Bursa saham AS buka 09:30 waktu New York, yaitu 13:30 UTC (musim panas) atau 14:30 UTC (musim dingin). Kalau aktivitas mengikuti pasar AS, puncaknya bergeser satu jam di UTC. Diuji pada gerak relatif candle 13:30 dan 14:30 di hari kerja (dua uji, Holm), dengan akhir pekan sebagai pembanding yang seharusnya tidak bergeser.
+4. **Seberapa kuat hasilnya?** (`## Seberapa Kuat Polanya?`): uji utama diulang untuk 2018–2022 dan 2023–2026, tanpa hari promo, dan tanpa 12 Maret 2020. Untuk arah: jam dan hari dengan return rata-rata tertinggi pada 2018–2022 dicek pada 2023–2026, lalu besarnya dibandingkan dengan biaya transaksi 0,1% per sisi.
+5. **Kesimpulan bagian 6**.
+
+Cara uji (ditetapkan sebelum melihat hasil):
+- Uji utama hanya enam: 2 pola (jam, hari) × 3 ukuran, dengan hipotesis nol "rata-rata semua jam (atau hari) sama". Koreksi Holm atas enam uji.
+- Uji Wald dari regresi dengan variabel dummy, galat baku dikelompokkan per minggu, karena jam dan hari yang berdekatan tidak saling bebas (bagian 4).
+- Jam atau hari tertentu dibandingkan dengan rata-rata semua jam atau hari hanya kalau uji utamanya nyata, dengan Holm di dalam tiap kelompok (24 jam atau 7 hari).
+
+Keputusan pengguna (25 Des 2026, usulan A–C disetujui semua):
+- **A. Header 3 (jam pasar AS) ikut dikerjakan.** Ini tambahan di luar pertanyaan utama, tetapi bisa memberi petunjuk mengapa ada jam yang ramai, dan memanfaatkan data `15m`.
+- **B. Pola bulan kalender tidak diuji**, sesuai keputusan bagian 2: setiap bulan hanya punya 8 atau 9 tahun.
+- **C. Tidak ada backtest di bagian 6**, hanya perbandingan besar pola return dengan biaya transaksi. Kalau polanya bertahan di header 4, tanyakan ke pengguna saat merencanakan bagian 7.
+
+Pemeriksaan awal (25 Des 2026, di luar notebook, hanya struktur data; pola jam dan hari sengaja tidak dilihat):
+- `1h`: 2.967 dari 2.996 hari punya 24 candle, 2.966 hari punya 24 return, dan 403 dari 428 minggu lengkap. Setiap hari dalam minggu punya 420–426 hari lengkap. `15m`: 2.964 hari lengkap.
+- **Candle yang hilang tidak merata antar jam.** Dari 122 jam yang hilang, 74 ada di pukul 02:00–07:00 UTC (paling banyak pukul 02:00, 16 jam). Hampir semua pada 2018–2021, hanya satu pada 2023. Dampaknya kecil karena setiap jam tetap punya 2.980–2.995 candle, dan ukuran relatif hanya memakai hari atau minggu lengkap.
+
+Keterbatasan yang perlu disebut: batas hari UTC, satu bursa, candle bervolume nol dan candle berdurasi tidak penuh, hari libur bursa AS tidak dipisahkan, dan keterkaitan bukan sebab-akibat.
+
+Catatan dari bagian sebelumnya yang dipakai di bagian 6:
+- Candle bervolume nol dan candle berdurasi tidak penuh (13 di `15m`, 12 di `1h`, 20 di `4h`, 2018–2023) disebut sebagai keterbatasan.
+- Return bulan kalender di bagian 2 sengaja hanya deskriptif. Setiap bulan kalender punya tahun naik dan tahun turun.
+- Isyarat dari bagian 4 header 3: ACF log realized variance harian lebih tinggi di kelipatan 7 hari (rata-rata 0,336 lawan 0,231), jadi volatilitas kemungkinan berbeda menurut hari dalam minggu. Uji di bagian 6, dengan memperhitungkan clustering karena hari-hari tidak saling bebas.
+- Bagian 5: promo tanpa biaya Binance (8 Jul 2022 14:00 sampai 22 Mar 2023 00:00 UTC) menggelembungkan volume. Hari promo (8 Jul 2022 – 21 Mar 2023) hanya 8,6% hari tetapi memuat 35,1% volume BTC. Bandingkan volume per jam dan per hari secara relatif atau tanpa hari promo.
+
+## Temuan bagian 6 (selesai 25 Desember 2026)
+
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 6" di `btc_fix.ipynb` (sel 279–282).
+
+Header 1 (selesai 25 Des 2026, jam mulai candle dalam UTC):
+- Data: 2.967 hari lengkap (volume), 2.966 (gerak), 71.753 return per jam. Ukuran relatif = nilai jam dibagi rata-rata 24 jam hari yang sama.
+- Volume relatif tertinggi 14:00 (1,48), 15:00 (1,43), 16:00 (1,34), 13:00 (1,29), terendah 05:00 (0,77). Gerak relatif tertinggi 14:00 (1,32), 15:00 (1,28), terendah 04:00 dan 05:00 (0,80). Puncak kecil gerak di 00:00 (1,17, volume 1,02).
+- Rata-rata log return −2,66 bps (03:00) sampai +3,85 bps (21:00), 22:00 +3,59. Jam naik 48,9% sampai 54,5%.
+- Uji sama rata (Wald bentuk F, galat baku per minggu): volume F 110,26, p 1,52 × 10⁻¹⁶³, R² 0,107. Gerak F 45,70, p 6,72 × 10⁻¹⁰⁰, R² 0,020. Return F 2,46, p 2,29 × 10⁻⁴ (dikali enam 0,0014), R² 0,0006.
+- Jam yang berbeda dari rata-rata (Holm 24 jam): volume 20 (di atas: 12–17), gerak 15 (di atas: 00, 13–17), return 0 (paling dekat 22:00, p Holm 0,105).
+- Cek terpisah di luar notebook: rotasi acak urutan jam per hari (5.000 kali) untuk return p 0,0014, jam paling menonjol p 0,092. Tanpa 12–13 Mar 2020 uji gabungan tetap nyata (p 0,0016).
+- Untuk header 4: calon jam dengan return tertinggi harus dipilih dari 2018–2022 saja, bukan dari profil seluruh periode ini.
+
+Header 2 (selesai 25 Des 2026, hari UTC):
+- Data: 403 minggu lengkap (volume dan gerak), 2.996 hari (return). Ukuran relatif = nilai hari dibagi rata-rata 7 hari minggu yang sama.
+- Senin sampai Minggu: volume 1,12 / 1,12 / 1,13 / 1,11 / 1,11 / 0,67 / 0,73. Gerak 1,12 / 1,08 / 1,11 / 1,08 / 1,07 / 0,70 / 0,83. Rata-rata log return +24,0 / −6,4 / +32,1 / −40,9 / +20,5 / +11,7 / −2,0 bps. Hari naik 44,6% (Kamis) sampai 54,4% (Sabtu).
+- Holm lengkap atas enam uji utama: jam volume 9,12 × 10⁻¹⁶³, jam gerak 3,36 × 10⁻⁹⁹, jam return 4,58 × 10⁻⁴, hari volume 1,88 × 10⁻⁹⁰ (F 130,31, R² 0,288), hari gerak 3,29 × 10⁻⁵⁵ (F 64,19, R² 0,148), hari return 0,167 (F 1,53, R² 0,0043). Lima dari enam nyata.
+- Volume dan gerak: ketujuh hari berbeda dari rata-rata (Senin–Jumat di atas, Sabtu–Minggu di bawah).
+- Akhir pekan lawan hari kerja: volume 0,70 lawan 1,12 (selisih −0,41, 95% −0,45 sampai −0,38), gerak 0,77 lawan 1,09 (−0,33, −0,36 sampai −0,29), return +4,8 lawan +5,9 bps (−1,0, −22,6 sampai +20,5).
+- Isyarat bagian 4 terjawab: ACF log RV kelipatan 7 hari lawan lag lain 0,336 / 0,231, menjadi 0,276 / 0,266 setelah rata-rata tiap hari dikurangi.
+- Cek terpisah di luar notebook: rotasi acak hari per minggu (5.000 kali) untuk return p 0,171.
+- Untuk header 4: 12 Maret 2020 jatuh pada hari Kamis, jadi ikut menurunkan rata-rata return Kamis.
+
+Header 3 (selesai 25 Des 2026):
+- Heatmap (403 minggu, 1 = rata-rata 168 jam minggu yang sama): tertinggi Selasa 14:00 UTC (volume 1,90, gerak 1,77). Terendah volume Minggu 05:00 (0,55), gerak Sabtu 03:00 (0,58). Tertinggi di akhir pekan: volume Minggu 16:00 (0,97), gerak Minggu 22:00 (1,24).
+- Uji pergeseran, gerak relatif candle 15 menit di hari kerja (1.353 hari musim panas, 762 musim dingin New York): 13:30 UTC 1,51 lawan 1,24 (+0,27, 95% +0,14 sampai +0,40, p Holm 1,56 × 10⁻⁴), 14:30 UTC 1,36 lawan 1,61 (−0,26, −0,39 sampai −0,12, p Holm 1,84 × 10⁻⁴).
+- Akhir pekan (pembanding): −0,05 dan +0,03, p Holm 0,852.
+- Puncak (UTC): musim panas 14:00 (1,52), 13:30 (1,51), 13:45 (1,43). Musim dingin 14:30 (1,61), 15:00 (1,51), 15:15 (1,50).
+- Tambahan deskriptif di luar rencana: 143 hari kerja saat New York musim panas tetapi London belum, 13:30 1,60 dan 14:30 1,29. Lebih cocok dengan AS daripada Eropa.
+- Cek terpisah di luar notebook: acak label musim per minggu (4.000 kali) p 0,0002 dan 0,0010. Median gerak menunjukkan arah yang sama.
+- Kesimpulan sementara: aktivitas mengikuti jam New York, tetapi penyebabnya tidak dipastikan.
+
+Header 4 (selesai 25 Des 2026):
+- p Holm enam uji per sampel. Volume dan gerak (jam dan hari) nyata di semua sampel, paling besar 3,23 × 10⁻¹⁷. Return per jam: semua 4,58 × 10⁻⁴, 2018–2022 1,53 × 10⁻⁴, 2023–2026 0,029, tanpa promo 3,83 × 10⁻⁵, tanpa 12 Mar 2020 8,29 × 10⁻⁴. Return per hari: 0,167 / 0,519 / 0,177 / 0,178 / 0,235 (tidak nyata di semua sampel).
+- Korelasi profil 2018–2022 dan 2023–2026: jam volume 0,87, gerak 0,67, return 0,02. Hari volume 0,99, gerak 0,98, return 0,78.
+- Lebih tajam sejak 2023 (deskriptif, belum diuji): volume 14:00 UTC 1,32 → 1,72, gerak tertinggi 1,25 (00:00) → 1,55 (14:00). Akhir pekan dibagi hari kerja: volume 0,72 → 0,50, gerak 0,79 → 0,58.
+- Terbaik 2018–2022 dicek pada 2023–2026: jam 21:00 +4,55 → +2,77 bps (95% −0,11 sampai +5,65, peringkat 3 dari 24, p Holm 0,156, setelah biaya 20 bps −17,23). Rabu +21,74 → +48,37 bps (+5,70 sampai +91,04, peringkat 1 dari 7, p Holm 0,156, setelah biaya +28,37).
+- Cek terpisah di luar notebook, rotasi acak (2.000 kali): return per jam 2018–2022 p 0,0025, 2023–2026 p 0,064. Return per hari 0,556 dan 0,182. Jadi pola arah per jam pada 2023–2026 rapuh.
+- Keputusan C: pola arah tidak terbukti bertahan, jadi jam dan hari tidak otomatis jadi calon strategi bagian 7. Rabu disebutkan saat merencanakan bagian 7, supaya pengguna yang memutuskan.
+
+Catatan pengerjaan: Pembuka bagian 6 ada di sel 257–258, header 1 di sel 259–263 (execution count 97–98), header 2 di sel 264–268 (99–100), header 3 di sel 269–273 (101–102), header 4 di sel 274–278 (103–104), dan kesimpulan di sel 279–282 (markdown saja). Notebook sekarang berisi 283 sel. Sel kode diuji di mini-notebook, lalu disisipkan dengan outputnya.
+
+Variabel dan fungsi yang bisa dipakai header lain di bagian 6: `data_jam`, `data_harian`, `berurutan_jam`, `log_return_jam`, `log_return`, `rv_harian`, `ukuran_jam`, `ukuran_hari`, `jam`, `hari`, `minggu_jam`, `minggu_hari`, `HARI`, `model_jam`, `model_hari`, `uji_utama_waktu`, `relatif_hari()`, `relatif_minggu()`, `regresi_kelompok()`, `uji_sama_rata()`, `beda_dari_rata()`, `tulis_p()`, `relatif_168()`, `per_hari` (gerak relatif 15 menit, satu baris per hari), `panas_ny`, `panas_london`, `hari_kerja`, `minggu_15m`, `uji_geser`.
