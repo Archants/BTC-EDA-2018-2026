@@ -1,0 +1,145 @@
+"""Cocokkan angka dashboard dengan output btc_fix.ipynb.
+
+Jalankan dari root proyek: python dashboard/periksa_angka.py
+Berakhir dengan kode 1 kalau ada angka yang tidak cocok.
+"""
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import pandas as pd
+
+import perhitungan as p
+
+PROSES = 4  # simulasi semua tanggal mulai dibagi ke beberapa proses supaya cepat
+gagal = []
+
+
+def cek(nama, hasil, notebook, desimal=2):
+    # Cocok kalau hasilnya sama setelah dibulatkan seperti di notebook
+    cocok = bool(abs(hasil - notebook) <= 0.5 * 10 ** -desimal + 1e-9)
+    print(f"{'OK   ' if cocok else 'GAGAL'} {nama}: {hasil:,.{desimal}f} (notebook {notebook:,.{desimal}f})")
+    if not cocok:
+        gagal.append(nama)
+
+
+def pastikan(nama, benar):
+    print(f"{'OK   ' if benar else 'GAGAL'} {nama}")
+    if not benar:
+        gagal.append(nama)
+
+
+def utc(teks):
+    return pd.Timestamp(teks, tz='UTC')
+
+
+def simulasi_banyak(harga, tanggal_mulai):
+    """Nilai setelah 12 bulan untuk tiap tanggal mulai, dan apakah semua simulasinya lengkap."""
+    hasil, rapi = {}, True
+    for mulai in tanggal_mulai:
+        nilai = p.simulasi(harga, mulai)
+        rapi &= bool(np.isfinite(nilai.to_numpy()).all() and nilai.index[0] == mulai and len(nilai) == len(harga.loc[mulai:]))
+        hasil[mulai] = nilai.loc[mulai + pd.DateOffset(months=12)]
+    return pd.DataFrame(hasil).T, rapi
+
+
+def periksa():
+    harian, fase, pola = p.muat_harian(), p.muat_fase(), p.muat_pola_waktu()
+    harga, r, lr = harian['Close'], harian['Return'], harian['Log return']
+
+    print('Data')
+    cek('Jumlah hari', len(harian), 2996, 0)
+    pastikan('Data berakhir 15 Maret 2026', harga.index[-1] == utc('2026-03-15'))
+    cek('Fase lengkap', (fase['Status'] == 'Lengkap').sum(), 42, 0)
+
+    print('\nReturn dan risiko')
+    for n, notebook in [(0, 430.41), (5, 143.70), (10, 30.50), (20, -56.70)]:
+        cek(f'Return total tanpa {n} hari terbaik (%)', ((1 + p.tanpa_hari_terbaik(r, n)).prod() - 1) * 100, notebook)
+    cek('CAGR (%)', p.hitung_cagr(r) * 100, 22.54)
+    cek('Sharpe', p.hitung_sharpe(r), 0.64)
+    cek('Drawdown maksimum (%)', harian['Drawdown'].min() * 100, -81.18)
+    cek('Drawdown di akhir data (%)', harian['Drawdown'].iloc[-1] * 100, -41.64)
+    cek('Hari di bawah puncak (%)', (harian['Drawdown'] < 0).mean() * 100, 97.26)
+    episode = p.episode_terdalam(harga, harian['Open'].iloc[0])
+    cek('Lama puncak sampai pulih (hari)', (episode['Pulih'] - episode['Puncak']).days, 1046, 0)
+    pulih = p.waktu_pulih(harga, harian['Open'].iloc[0]).sort_values(ascending=False)
+    cek('Waktu pulih terlama (hari)', pulih.iloc[0], 1046, 0)
+    cek('Waktu pulih terlama kedua (hari)', pulih.iloc[1], 847, 0)
+    pastikan('Penurunan terdalam juga yang paling lama pulih', pulih.index[0] == episode['Pulih'])
+    tahunan = p.return_per_tahun(r) * 100
+    for tahun, notebook in zip(range(2018, 2027), [-73.00, 94.31, 301.98, 59.79, -64.21, 155.61, 121.31, -6.33, -17.00]):
+        cek(f'Return {tahun} (%)', tahunan[tahun], notebook)
+
+    print('\nVolatilitas')
+    cek('Gabungan 2018-2022 (%)', p.volatilitas(lr['2018':'2022']) * 100, 76.21)
+    cek('Gabungan 2023-2025 (%)', p.volatilitas(lr['2023':'2025']) * 100, 46.25)
+    vol_tahunan = p.volatilitas_per_tahun(lr) * 100
+    for tahun, notebook in zip(range(2018, 2027), [84.03, 68.16, 80.95, 80.93, 64.41, 43.57, 52.68, 41.67, 62.26]):
+        cek(f'Tahun {tahun} (%)', vol_tahunan[tahun], notebook)
+    cek('Rolling 30 hari tertinggi (%)', p.volatilitas_rolling(lr, 30).max() * 100, 211.78)
+    cek('Rolling 30 hari di akhir data (%)', p.volatilitas_rolling(lr, 30).iloc[-1] * 100, 49.12)
+    semua, setelah = p.peluang_ekstrem(lr)
+    cek('Peluang hari ekstrem, semua hari (%)', semua * 100, 5.01)
+    cek('Peluang hari ekstrem setelah hari ekstrem (%)', setelah * 100, 12.00)
+
+    print('\nAktivitas pasar')
+    cek('Korelasi tekanan beli dan return hari yang sama', harian['Imbalance'].corr(lr), 0.393, 3)
+    cek('Korelasi tekanan beli dan return besok', harian['Imbalance'].corr(lr.shift(-1)), 0.022, 3)
+    kelompok = p.return_menurut_tekanan_beli(harian)
+    for nomor, notebook in zip(range(1, 11), [-2.395, -1.721, -1.381, -0.704, -0.314, 0.170, 1.168, 1.753, 1.997, 1.989]):
+        cek(f'Log return hari yang sama, kelompok {nomor} (%)', kelompok.loc[nomor, 'Hari yang sama'] * 100, notebook, 3)
+    kotak = pola.set_index(['Hari', 'Jam (UTC)'])['Volume relatif']
+    pastikan('Kotak volume tertinggi Selasa 14:00 dan terendah Minggu 05:00',
+             kotak.idxmax() == ('Selasa', 14) and kotak.idxmin() == ('Minggu', 5))
+    cek('Volume relatif Selasa 14:00', kotak.max(), 1.90)
+    cek('Volume relatif Minggu 05:00', kotak.min(), 0.55)
+    # Heatmap return tidak ada di notebook, jadi rata-ratanya digabung kembali per jam lalu dicocokkan dengan profil 24 jam
+    cek('Jumlah return per jam', pola['Jumlah return'].sum(), 71753, 0)
+    berbobot = pola['Rata-rata log return (bps)'] * pola['Jumlah return']
+    profil = berbobot.groupby(pola['Jam (UTC)']).sum() / pola['Jumlah return'].groupby(pola['Jam (UTC)']).sum()
+    for jam, notebook in [(3, -2.66), (14, -2.64), (21, 3.85), (22, 3.59)]:
+        cek(f'Rata-rata log return pukul {jam:02d}:00 (bps)', profil[jam], notebook)
+
+    print('\nSimulasi strategi')
+    awal, akhir = p.batas_tanggal_mulai(harga)
+    pastikan('Batas tanggal mulai 19 Juli 2018 dan 15 Maret 2025', awal == utc('2018-07-19') and akhir == utc('2025-03-15'))
+    ringkas = p.ringkas_simulasi(p.simulasi(harga, awal))
+    cek('Beli sekali, nilai akhir (USDT)', ringkas.loc[p.BELI_SEKALI, 'Nilai akhir'], 9734.08)
+    cek('Tren MA200, nilai akhir (USDT)', ringkas.loc[p.TREN, 'Nilai akhir'], 9966.82)
+    cek('Beli sekali, drawdown maksimum (%)', ringkas.loc[p.BELI_SEKALI, 'Drawdown maksimum'] * 100, -76.63)
+    cek('Tren MA200, drawdown maksimum (%)', ringkas.loc[p.TREN, 'Drawdown maksimum'] * 100, -64.04)
+
+    # Semua tanggal mulai: ringkasan yang selalu tampil di samping simulasi. Sekaligus menguji setiap pilihan tanggal
+    semua_mulai = harga.loc[awal:akhir].index
+    with ProcessPoolExecutor(PROSES) as kolam:
+        bagian = list(kolam.map(simulasi_banyak, [harga] * PROSES, [semua_mulai[i::PROSES] for i in range(PROSES)]))
+    setelah_12 = pd.concat([b[0] for b in bagian]).sort_index()
+    pastikan('Semua tanggal mulai jalan tanpa nilai kosong', all(b[1] for b in bagian))
+    cek('Jumlah tanggal mulai', len(setelah_12), 2432, 0)
+    menang = setelah_12.idxmax(axis=1).value_counts(normalize=True) * 100
+    for nama, porsi, median, terburuk in [(p.BELI_SEKALI, 63.9, 1590, 238), (p.CICIL, 10.6, 1326, 450), (p.TREN, 25.5, 1407, 359)]:
+        cek(f'{nama}, tertinggi setelah 12 bulan (%)', menang[nama], porsi, 1)
+        cek(f'{nama}, median setelah 12 bulan (USDT)', setelah_12[nama].median(), median, 0)
+        cek(f'{nama}, terburuk setelah 12 bulan (USDT)', setelah_12[nama].min(), terburuk, 0)
+
+    print('\nBatas kontrol')
+    pastikan('Slider 0 sampai 20 hari: return selalu turun',
+             bool((np.diff([(1 + p.tanpa_hari_terbaik(r, n)).prod() for n in range(21)]) < 0).all()))
+    pastikan('Jendela volatilitas 30, 90, dan 365 hari terisi penuh',
+             all(p.volatilitas_rolling(lr, j).notna().sum() == len(lr) - j + 1 for j in (30, 90, 365)))
+    pastikan('Modal 100 dan 100.000 USDT hanya mengubah skala',
+             all(np.allclose(p.simulasi(harga, awal, m) / m, p.simulasi(harga, awal) / 1000) for m in (100, 100_000)))
+    for salah in (awal - pd.Timedelta(days=1), akhir + pd.Timedelta(days=1)):
+        try:
+            p.simulasi(harga, salah)
+            ditolak = False
+        except ValueError:
+            ditolak = True
+        pastikan(f'Tanggal mulai {salah.date()} ditolak', ditolak)
+
+    print(f"\n{'Semua angka cocok.' if not gagal else f'{len(gagal)} pemeriksaan gagal: ' + ', '.join(gagal)}")
+    return bool(gagal)
+
+
+if __name__ == '__main__':
+    sys.exit(periksa())

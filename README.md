@@ -2,7 +2,7 @@
 
 Exploratory Data Analysis (EDA) terhadap harga historis Bitcoin dari Januari 2018 sampai Maret 2026. Fokusnya adalah memahami pola harga, tren, dan volatilitas BTC, serta mengukur risiko dan imbal hasil harian.
 
-> **Status:** analisis (bagian 0–8) selesai di `btc_fix.ipynb`. Dashboard belum dikerjakan.
+> **Status:** analisis (bagian 0–8) selesai di `btc_fix.ipynb`. Dashboard sedang dikerjakan.
 
 ## Temuan Utama
 
@@ -69,8 +69,15 @@ Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashb
 ```
 .
 ├── data/                  # dataset CSV mentah (ikut di-push)
-│   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv
-├── dashboard/             # dashboard Streamlit (belum dikerjakan)
+│   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv; pola waktu untuk dashboard: btc_pola_hari_jam.csv
+├── dashboard/             # dashboard Streamlit (sedang dikerjakan)
+│   ├── app.py             # menu dan kerangka dashboard
+│   ├── halaman/           # satu file untuk setiap halaman
+│   ├── tampilan.py        # warna, format angka, dan gaya grafik
+│   ├── perhitungan.py     # fungsi perhitungan
+│   ├── siapkan_data.py    # membuat tabel pola waktu
+│   ├── periksa_angka.py   # mencocokkan angka dashboard dengan notebook
+│   └── .streamlit/        # tema dashboard
 ├── btc_fix.ipynb          # notebook analisis
 ├── requirements.txt       # daftar library dan versinya
 ├── .gitignore
@@ -107,9 +114,15 @@ jupyter lab
 
 Buka `btc_fix.ipynb` lalu jalankan sel dari atas.
 
+### 4. Jalankan dashboard
+
+```bash
+streamlit run dashboard/app.py
+```
+
 ## Library
 
-`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`, `jinja2` (untuk tabel berwarna), `ipykernel` (untuk menjalankan notebook), `streamlit` (untuk dashboard). Versi persisnya ada di `requirements.txt`.
+`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`, `jinja2` (untuk tabel berwarna), `ipykernel` (untuk menjalankan notebook), `streamlit` dan `plotly` (untuk dashboard). Versi persisnya ada di `requirements.txt`.
 
 ## Catatan
 
