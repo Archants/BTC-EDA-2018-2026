@@ -11,6 +11,7 @@ Isi:
 6. Rencana pengerjaan bagian 0, 1, dan 2
 7. Rencana pengerjaan dan temuan bagian 3
 8. Rencana pengerjaan dan temuan bagian 4
+9. Rencana pengerjaan dan temuan bagian 5
 
 ## Masalah data (rincian lengkap)
 
@@ -352,3 +353,76 @@ Header 4 (selesai 24 Des 2026):
 - Model A tanpa kontrol (sesuai rencana awal): rasio 1,10, p 0,232, R² 0,181. Tanpa 12 Mar 2020 p 4,71 × 10⁻⁴. Model B (+ log RV hari ini): rasio 1,49, p 0,031. Model C dipilih sebagai utama karena header 3 menunjukkan persistensi panjang (tambahan di luar rencana).
 
 Catatan pengerjaan: sel header 1–4 (sel 188–221, execution count 73–86) diuji dulu di mini-notebook lalu disisipkan dengan outputnya. Header 2 dan 3 memakai variabel header 1 (`log_return`, `rv_harian`, `tgl_id`, `BULAN`, `HARI_SETAHUN`), header 3 juga `tahun` (sel 202), serta `bulan` dan `sm` (sel 204). Kesimpulan menambah sel "Pilihan ukuran volatilitas" (temuan header 1) di luar format empat sel bagian 3.
+
+## Rencana pengerjaan bagian 5 (volume dan taker)
+
+Status: disetujui pengguna (25 Des 2026), termasuk usulan A–C di bawah.
+
+Pertanyaan: apakah tekanan beli taker mendahului pergerakan harga, atau hanya bersamaan?
+
+Data: `btc_1h_clean.csv` dan `btc_1d_from_1h.csv` (UTC). Log return seperti bagian 4. Return per jam hanya antar candle berurutan. Tidak perlu library baru.
+
+Ukuran utama: imbalance taker = (volume beli taker − volume jual taker) / volume = 2 × porsi beli taker − 1. Nol berarti seimbang, positif berarti pembeli lebih agresif.
+
+Header:
+1. **Volume dari waktu ke waktu** (`## Volume dari Waktu ke Waktu`): volume per tahun dan per bulan dalam BTC dan USDT, jumlah transaksi, dan rata-rata nilai per transaksi. Periode promo tanpa biaya ditandai di grafik. Lalu hubungan volume dengan |return| pada hari yang sama, memakai volume relatif terhadap median 30 hari sebelumnya supaya perubahan tingkat volume tidak ikut terukur.
+2. **Tekanan beli taker** (`## Tekanan Beli Taker`): sebaran imbalance per jam dan harian, perubahannya per tahun, dan autokorelasinya. Lalu hubungan pada periode yang sama: return menurut kelompok imbalance (10 kelompok sama besar), korelasi, dan R².
+3. **Mendahului atau bersamaan?** (`## Mendahului atau Bersamaan?`): korelasi silang imbalance dan return pada lag −24 sampai +24 jam dan −7 sampai +7 hari (deskriptif). Uji utama hanya empat, dengan koreksi Holm: imbalance → return berikutnya dan return → imbalance berikutnya, masing-masing per jam dan harian. Galat baku Newey-West (lag 24 untuk per jam, 8 untuk harian).
+4. **Seberapa kuat hasilnya?** (`## Seberapa Kuat Hasilnya?`): uji header 3 diulang untuk 2018–2022 dan 2023–2026, tanpa periode promo, tanpa 12 Maret 2020, dan dengan imbalance yang dibakukan terhadap 90 hari sebelumnya. Ditambah R² out-of-sample (expanding window, prediksi hanya dari data masa lalu) dibandingkan rata-rata historis.
+5. **Kesimpulan bagian 5**.
+
+Keputusan pengguna (25 Des 2026, usulan A–C disetujui semua):
+- **A. Periode promo tanpa biaya** tetap dipakai di uji utama dan dibuang hanya di header 4.
+- **B. Uji utama mengontrol return periode yang sama**, karena imbalance dan return bergerak bersamaan. Hasil tanpa kontrol selalu ditampilkan di sampingnya, karena pilihan ini kemungkinan memengaruhi jawaban untuk data harian.
+- **C. Tidak ada backtest di bagian 5**, cukup R² out-of-sample. Kalau sinyalnya bertahan, catat sebagai calon untuk bagian 7.
+
+Pemeriksaan awal (25 Des 2026, di luar notebook, belum untuk dikutip):
+- Kolom taker bersih: tidak ada nilai kosong, negatif, atau melebihi volume, dan harga rata-rata (USDT / BTC) selalu di dalam `Low`–`High`. Hanya 3 candle `1h` bervolume nol, dan imbalance-nya NaN.
+- **Masalah data baru: promo tanpa biaya Binance menggelembungkan volume.** Berlaku untuk BTC/USDT dari 8 Juli 2022 14:00 sampai 22 Maret 2023 00:00 UTC (tanggal akhir dari CoinDesk dan cryptonews.net). Volume 7 → 8 Juli 2022: 85.015 → 403.082 BTC. 21 → 24 Maret 2023: 420.930 → 86.242 BTC. Periode ini hanya sekitar 9% dari seluruh hari, tetapi memuat 35% volume BTC. Imbalance-nya jauh lebih sempit (simpangan baku 0,0084 lawan 0,0526). Datanya asli, jadi tidak diubah.
+- Bersamaan: korelasi imbalance dan return 0,337 (per jam) dan 0,393 (harian).
+- Mendahului: per jam tidak nyata (t 1,44 dengan kontrol). Harian korelasinya hanya 0,022, tetapi dengan kontrol return hari itu +20 bps per 1 simpangan baku (p 0,0072 sebelum koreksi, R² 0,7%), dan tetap ada tanpa promo.
+- Karena angka ini sudah terlihat sebelum uji ditetapkan, sebutkan di keterbatasan bahwa p-value-nya tidak sepenuhnya bebas dari pengintipan data.
+
+Keterbatasan yang perlu disebut: taker hanya dari pasar spot BTC/USDT di Binance (tanpa futures dan bursa lain), dan keterkaitan bukan sebab-akibat.
+
+Catatan dari bagian sebelumnya yang dipakai di bagian 5:
+- Volume 15 Maret 2026 sedikit lebih kecil dari sebenarnya karena jam 23:00 tidak ada di data.
+- Bagian 4: volatilitas mengelompok dan persisten (half-life 10,4 sampai 35,6 hari), jadi uji lead-lag taker terhadap return perlu galat baku yang tahan autokorelasi dan heteroskedastisitas (misalnya Newey-West).
+
+## Temuan bagian 5 (selesai 25 Desember 2026)
+
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 5" di `btc_fix.ipynb` (sel 253–256).
+
+Header 1 (selesai 25 Des 2026):
+- Hari promo = 8 Jul 2022 – 21 Mar 2023 (257 hari, 8,6%), memuat 35,1% volume BTC dan 25,3% volume USDT. Hari pertama hanya sebagian (mulai 14:00).
+- Rata-rata per hari, ribu BTC / juta USDT: 2018 36,5 / 262; 2019 42,0 / 333; 2020 70,3 / 783; 2021 69,9 / 3.163; 2022 146,4 / 3.286 (tanpa promo 58,8 / 1.965); 2023 100,3 / 2.521 (tanpa promo 40,1 / 1.229); 2024 35,3 / 2.322; 2025 21,1 / 2.102; 2026 (74 hari) 23,1 / 1.735.
+- Transaksi (ribu per hari) 239 (2018), 1.838 (2021), 3.736 (2025), 5.208 (2026). Nilai per transaksi 1.096, 1.721, 563, 333 USDT.
+- Bulanan: volume BTC tertinggi Sep 2022 (328,0 ribu per hari), di luar bulan promo Mar 2020 (122,3), terendah Sep 2025 (12,5). USDT terendah Mar 2019 (99,7 juta).
+- Median 30 hari sebelum → sesudah: awal promo volume 84.071 → 173.204 BTC (2,06 kali), transaksi 3,46 kali. Akhir promo 371.653 → 62.027 BTC (0,17 kali), transaksi 0,13 kali.
+- Volume relatif (hari ini / median 30 hari sebelumnya, 2.966 hari) lawan |log return| hari yang sama: median per kelompok 0,60 / 1,12 / 1,41 / 2,01 / 3,47%. Volume dua kali lipat +1,70 poin % (95% 1,47–1,93, Newey-West, p 2,32 × 10⁻⁴⁸, R² 0,230). Tanpa promo dan 30 hari sesudahnya +1,80, tanpa 12 Mar 2020 +1,64. Spearman dengan |r| 0,477 (volume mentah 0,387), dengan r −0,010. Hari naik di kelompok tertinggi 50,1%.
+
+Header 2 (selesai 25 Des 2026):
+- Imbalance per jam (71.778 jam): rata-rata −0,008, simpangan baku 0,118, persentil 5 dan 95 −0,202 dan +0,186, positif 46,7%. Harian (2.996): −0,008, 0,050, −0,086 dan +0,078, positif 40,1%.
+- Rata-rata harian per tahun (simpangan baku): 2018 +0,031 (0,062); 2019 +0,029 (0,050); 2020 −0,024 (0,041); 2021 −0,014 (0,028); 2022 −0,009 (0,024); 2023 −0,023 (0,034); 2024 −0,010 (0,039); 2025 −0,038 (0,060); 2026 −0,025 (0,068). Simpangan baku hari promo 0,0084, hari lain 0,0526 (rasio 0,16).
+- ACF lag 1 per jam +0,242, harian +0,412, semua lag di luar selang 95% (48 jam, 30 hari). Dikurangi rata-rata 90 hari sebelumnya: per jam +0,186, harian +0,201. Harian lag 30: +0,306 → +0,080.
+- Periode yang sama, korelasi / Spearman / R²: per jam 0,337 / 0,453 / 0,114 (71.750 jam), harian 0,393 / 0,487 / 0,155. Efek 1 simpangan baku +0,245 dan +1,368 poin %. Harian p 4,88 × 10⁻⁵¹. Hari naik per kelompok: 17,3% (terendah) sampai 79,0% (tertinggi). Jam naik 18,7% sampai 77,8%.
+- Selama promo hubungannya lebih erat, bukan lebih lemah: harian 0,593 (lain 0,399), per jam 0,519 (lain 0,338).
+
+Header 3 (selesai 25 Des 2026):
+- Korelasi silang: lag 0 0,337 (per jam) dan 0,393 (harian). Lag lain paling besar 0,048 (return mendahului imbalance satu jam). Di luar selang 95%: per jam 6 dari 24 (return lebih dulu) dan 4 dari 24 (imbalance lebih dulu), harian 0 dari 14.
+- Uji utama (dengan kontrol, efek dalam simpangan baku, p Holm): per jam imbalance → return +0,005 (0,151), return → imbalance −0,038 (1,47 × 10⁻²²). Harian imbalance → return +0,057, atau +0,200 poin % (p 0,0083, Holm 0,0167, tambahan R² 0,278%), return → imbalance −0,184 (4,93 × 10⁻¹⁷, tambahan R² 2,866%).
+- Tanpa kontrol: per jam −0,005 (Holm 0,413) dan +0,048 (1,19 × 10⁻⁵⁵), harian +0,022 (0,497) dan +0,006 (0,704). Tanda return → imbalance per jam berbalik antara kedua model.
+- Pada model harian utama, return hari ini berefek −0,090 terhadap return besok (p 1,91 × 10⁻³).
+- Kesimpulan sementara: terutama bersamaan. Hanya sinyal harian imbalance → return yang perlu diuji ketahanannya di header 4.
+
+Header 4 (selesai 25 Des 2026):
+- Harian imbalance → return, efek (p Holm): semua +0,057 (0,017); 2018–2022 +0,059 (0,046); 2023–2026 +0,087 (0,022); tanpa promo +0,064 (0,0099); tanpa 12 Mar 2020 +0,056 (0,024); dibakukan 90 hari +0,074 (0,0038); dibakukan tanpa promo dan 90 hari sesudahnya +0,087 (0,0018). Tambahan R² 0,27–0,58%.
+- Per jam imbalance → return hanya nyata pada 2018–2022 (+0,011, 0,025), pada 2023–2026 −0,008 (0,195).
+- Harian return → imbalance: 2018–2022 −0,227, 2023–2026 −0,071 (Holm 0,081). Per jam sekitar −0,04 di kedua periode, dan −0,013 kalau dibakukan.
+- Ramalan di luar sampel (expanding, mulai 1 Jan 2020 ditetapkan di awal, 2.265 hari): harian imbalance + return lawan rata-rata historis +0,184% (Clark-West p 0,079), hanya return +0,393% (0,037), hanya imbalance −0,299%, imbalance + return lawan hanya return −0,210% (0,309). Per jam imbalance + return lawan hanya return −0,015% (0,482). Angka harian cocok dengan hitungan terpisah.
+- Sumbangan imbalance kalau penilaian mulai 2021 / 2022 / 2023 / 2024 / 2025: +0,308 / +0,353 / +0,162 / +0,678 / +0,813% (p 0,009 / 0,011 / 0,038 / 0,005 / 0,024). Tanggal ini dicoba setelah hasil pertama terlihat.
+- Keputusan C: uji yang ditetapkan di awal tidak lolos, jadi imbalance tidak otomatis jadi calon strategi bagian 7. Tanyakan ke pengguna saat merencanakan bagian 7.
+
+Catatan pengerjaan: Header 1 ada di sel 227–235 (execution count 164–166) header 2 di sel 236–242 (167–169), header 3 di sel 243–247 (170–171), header 4 di sel 248–252 (172–173), dan kesimpulan di sel 253–256 (markdown saja). Sel kode diuji di mini-notebook lalu disisipkan dengan outputnya. Setelah itu notebook (257 sel) lolos Run All pada salinan di luar proyek (25 Des 2026). Teks keterangan tabel di sel 230 diganti saat peninjauan (25 Des 2026), tanpa mengubah angka.
+
+Variabel yang bisa dipakai header lain di bagian 5: `data_harian`, `data_jam`, `imb_harian`, `imb_jam`, `imb_jam_penuh` (jam yang hilang = NaN), `log_return`, `log_return_jam`, `promo`, `promo_jam`, `r_jam_penuh`, `deret`, `LAG_UJI`, `uji_mendahului()`, `uji_utama`, `PROMO_AWAL`, `PROMO_AKHIR`, `tahun`, `tgl_id`, `sm`.
