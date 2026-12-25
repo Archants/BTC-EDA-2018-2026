@@ -15,14 +15,14 @@ Hanya berisi hal yang dibutuhkan untuk tugas berikutnya. Informasi tetap tentang
 | 4 | Volatilitas | Apakah BTC makin stabil? Apakah volatilitas tinggi datang beruntun? | harian, 1h | Selesai (25 Des 2026) |
 | 5 | Volume dan taker | Apakah tekanan beli taker mendahului pergerakan harga, atau hanya bersamaan? | 1h, harian | Selesai (25 Des 2026) |
 | 6 | Pola waktu | Jam dan hari apa yang paling aktif? Apakah polanya signifikan? | 15m, 1h | Selesai (25 Des 2026) |
-| 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? | harian | Belum |
+| 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? | harian | Selesai (25 Des 2026) |
 | 8 | Kesimpulan | Apa lima temuan utama dan keterbatasannya? | – | Belum |
 
-Kesimpulan untuk pembaca dari bagian yang selesai ada di akhir masing-masing bagian di `btc_fix.ipynb`. Kesimpulan bagian 6 ada di sel 279–282.
+Kesimpulan untuk pembaca dari bagian yang selesai ada di akhir masing-masing bagian di `btc_fix.ipynb`. Kesimpulan bagian 7 ada di sel 309–312.
 
 ## Tugas berikutnya
 
-Susun rencana bagian 7 (uji strategi) dan minta persetujuan pengguna sebelum mengerjakannya. Bagian 6 selesai ditinjau (25 Des 2026), dan notebook sekarang berisi 283 sel.
+Susun rencana bagian 8 (kesimpulan) dan minta persetujuan pengguna sebelum mengerjakannya. Bagian 7 selesai dan menunggu tinjauan pengguna, dan notebook sekarang berisi 313 sel.
 
 Tampilan (permintaan pengguna):
 - Grafik dengan beberapa panel memakai satu legenda bersama di bawah (sel 260).
@@ -30,15 +30,7 @@ Tampilan (permintaan pengguna):
 
 ## Catatan dari bagian sebelumnya untuk bagian berikutnya
 
-Bagian 7 (uji strategi):
-- Pembanding: beli dan tahan sejak `Open` 1 Januari 2018, +430,41%, CAGR +22,54%, tanpa biaya.
-- Titik balik fase hanya boleh dipakai pada tanggal konfirmasinya (jeda median 15 hari, terpanjang 60 hari pada ambang 20%).
-- Halving tidak dipakai sebagai sinyal.
-- MA200 (bagian 1): harga berganti sisi 60 kali (2021: 19, 2025: 17). Berguna untuk memperkirakan jumlah transaksi kalau strategi tren memakai MA200.
-- Max drawdown beli dan tahan −81,18%, Sharpe 0,64, Calmar 0,28 (bagian 3).
-- Bagian 4: volatilitas 2023–2025 sekitar 40% lebih rendah daripada 2018–2022 (46,25% lawan 76,21%), jadi hasil strategi kemungkinan berbeda antara kedua periode itu.
-- Bagian 5: imbalance taker tidak lolos uji ramalan yang ditetapkan di awal (sumbangan R² harian −0,210%, p 0,309), jadi tidak otomatis jadi calon strategi. Tanyakan ke pengguna saat merencanakan bagian 7.
-- Bagian 6: jam dan hari tidak otomatis jadi calon strategi, karena pola arah harganya tidak terbukti bertahan. Jam terbaik 2018–2022 (21:00 UTC) hanya +2,77 bps pada 2023–2026, di bawah biaya beli lalu jual 20 bps (0,1% per sisi).
-- Bagian 6: Rabu hari terbaik di kedua periode (+21,74 dan +48,37 bps), tetapi selisihnya dari rata-rata semua hari tidak nyata (p Holm 0,156). Tanyakan ke pengguna apakah perlu diuji.
-
 Bagian 8 (kesimpulan): ambil angka dari kesimpulan tiap bagian di `btc_fix.ipynb`, atau dari `Histori.md`.
+- Dari bagian 7: tidak ada strategi yang terbukti paling baik. Beli sekali menang atas DCA pada 64,8% tanggal mulai (12 bulan, sejak 1 Januari 2018). Selisih Sharpe MA200 dan beli sekali +0,10 (95% −0,44 sampai +0,64, p Holm 1,000), drawdown maksimum −64,04% lawan −76,63%.
+- Return sejak 1 Januari 2018 (+430,41%, tanpa biaya) dan sejak 19 Juli 2018 (+873,41%, biaya 0,1%) berbeda jauh, jadi tanggal mulainya harus selalu disebut.
+- Tulis "tidak terbukti lebih baik", bukan "sama saja", karena selang kepercayaannya lebar.

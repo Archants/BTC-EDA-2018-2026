@@ -13,6 +13,7 @@ Isi:
 8. Rencana pengerjaan dan temuan bagian 4
 9. Rencana pengerjaan dan temuan bagian 5
 10. Rencana pengerjaan dan temuan bagian 6
+11. Rencana pengerjaan dan temuan bagian 7
 
 ## Masalah data (rincian lengkap)
 
@@ -513,3 +514,88 @@ Header 4 (selesai 25 Des 2026):
 Catatan pengerjaan: Pembuka bagian 6 ada di sel 257–258, header 1 di sel 259–263 (execution count 97–98), header 2 di sel 264–268 (99–100), header 3 di sel 269–273 (101–102), header 4 di sel 274–278 (103–104), dan kesimpulan di sel 279–282 (markdown saja). Notebook sekarang berisi 283 sel. Sel kode diuji di mini-notebook, lalu disisipkan dengan outputnya.
 
 Variabel dan fungsi yang bisa dipakai header lain di bagian 6: `data_jam`, `data_harian`, `berurutan_jam`, `log_return_jam`, `log_return`, `rv_harian`, `ukuran_jam`, `ukuran_hari`, `jam`, `hari`, `minggu_jam`, `minggu_hari`, `HARI`, `model_jam`, `model_hari`, `uji_utama_waktu`, `relatif_hari()`, `relatif_minggu()`, `regresi_kelompok()`, `uji_sama_rata()`, `beda_dari_rata()`, `tulis_p()`, `relatif_168()`, `per_hari` (gerak relatif 15 menit, satu baris per hari), `panas_ny`, `panas_london`, `hari_kerja`, `minggu_15m`, `uji_geser`.
+
+## Rencana pengerjaan bagian 7 (uji strategi)
+
+Status: disetujui pengguna (25 Des 2026), termasuk keputusan A–D di bawah.
+
+Pertanyaan: mana yang lebih baik: DCA, beli sekali, atau mengikuti tren?
+
+Data: `btc_1d_from_1h.csv` dan `btc_fase_pasar.csv`. Tidak perlu library baru.
+
+Strategi:
+- **Beli sekali**: seluruh modal dibelikan BTC pada hari pertama, lalu ditahan.
+- **DCA**: modal yang sama dibagi menjadi 12 cicilan bulanan, sisanya kas.
+- **Tren MA200 (utama)**: pegang BTC kalau `Close` di atas MA200, selain itu kas.
+- **Tren fase 20% (pembanding)**: masuk saat bull dikonfirmasi, keluar saat bear dikonfirmasi (kolom `Akhir dikonfirmasi`).
+
+Aturan semua strategi: sinyal hari ini untuk posisi hari berikutnya, biaya 0,1% per sisi, bunga kas 0%, tanpa short dan tanpa leverage.
+
+Header:
+1. **[Selesai] `## Aturan Uji dan Beli Sekali`**: aturan dan pembanding (nilai akhir, CAGR, volatility, drawdown maksimum, Sharpe, Sortino, Calmar).
+2. **[Selesai] `## Beli Sekali atau DCA?`**: dari setiap tanggal mulai yang mungkin sejak 1 Januari 2018, setelah 12 dan 36 bulan. Persentase tanggal mulai yang dimenangkan beli sekali, selisih median, dan hasil terburuk.
+3. **[Selesai] `## Mengikuti Tren`**: MA200 dan fase 20% lawan beli sekali, hasil per tahun, jumlah transaksi, total biaya. Lalu ketiga strategi dari semua tanggal mulai.
+4. **[Selesai] `## Seberapa Kuat Hasilnya?`**: MA200 pada 2018–2022 dan 2023–2026, MA 50/100/150/250, biaya 0%, 0,2%, 0,5% per sisi, eksekusi terlambat satu hari, dan sinyal yang digeser acak.
+5. **[Selesai] Kesimpulan bagian 7**.
+
+Cara uji (ditetapkan sebelum melihat hasil):
+- Hanya dua uji utama: selisih Sharpe dan selisih rata-rata log return MA200 lawan beli sekali. Block bootstrap berpasangan, koreksi Holm. Hasil lain deskriptif.
+- DCA tidak diberi p-value: 2.631 tanggal mulai (12 bulan) dan 1.900 (36 bulan) hanya setara sekitar 8 dan 3 jendela yang tidak tumpang tindih.
+- Selisih Sharpe perlu sekitar 0,54 agar nyata (perkiraan kasar dari korelasi 0,707), jadi "tidak terbukti" tidak berarti sama.
+
+Keputusan pengguna:
+- **A. Perbandingan utama dimulai 20 Juli 2018**, karena MA200 baru tersedia 19 Juli 2018. Kalau dimulai Januari, strategi tren memegang kas selama penurunan awal 2018 tanpa sinyal apa pun. Pembandingnya dihitung ulang, bukan +430,41%. Header 2 tetap memakai data sejak 1 Januari 2018.
+- **B. Imbalance taker dan hari Rabu tidak diuji.**
+- **C. MA200 tetap aturan utama apa pun hasilnya.** Panjang MA lain hanya untuk melihat kepekaan.
+- **D. DCA rutin dari gaji tidak dibahas.**
+
+Pemeriksaan awal (25 Des 2026, hanya struktur, hasil strategi sengaja tidak dilihat): 2.796 hari return bersama. MA200 berganti posisi 60 kali (28 pada 2018–2022, 32 pada 2023–2026), 37 konfirmasi fase sejak 19 Juli 2018. Selisih `Open` besok dan `Close` hari ini: median 0 bps, p99 8 bps, terbesar 42,61 bps, jadi eksekusi di `Close` hampir sama dengan `Open` besok. MA250 baru tersedia setelah awal jendela (2.746 hari).
+
+Keterbatasan yang perlu disebut: MA200 sudah terkenal dan perilakunya sudah terlihat di bagian 1, siklus pasar sedikit, spread, slippage, pajak, dan bunga kas tidak dihitung, satu bursa, harga USDT, batas hari UTC.
+
+Catatan dari bagian sebelumnya yang dipakai di bagian 7:
+- Pembanding: beli dan tahan sejak `Open` 1 Januari 2018, +430,41%, CAGR +22,54%, tanpa biaya.
+- Titik balik fase hanya boleh dipakai pada tanggal konfirmasinya (jeda median 15 hari, terpanjang 60 hari pada ambang 20%).
+- Halving tidak dipakai sebagai sinyal.
+- MA200 (bagian 1): harga berganti sisi 60 kali (2021: 19, 2025: 17). Berguna untuk memperkirakan jumlah transaksi kalau strategi tren memakai MA200.
+- Max drawdown beli dan tahan −81,18%, Sharpe 0,64, Calmar 0,28 (bagian 3).
+- Bagian 4: volatilitas 2023–2025 sekitar 40% lebih rendah daripada 2018–2022 (46,25% lawan 76,21%), jadi hasil strategi kemungkinan berbeda antara kedua periode itu.
+- Bagian 5: imbalance taker tidak lolos uji ramalan yang ditetapkan di awal (sumbangan R² harian −0,210%, p 0,309), jadi tidak otomatis jadi calon strategi. Diputuskan tidak diuji (keputusan B).
+- Bagian 6: jam dan hari tidak otomatis jadi calon strategi, karena pola arah harganya tidak terbukti bertahan. Jam terbaik 2018–2022 (21:00 UTC) hanya +2,77 bps pada 2023–2026, di bawah biaya beli lalu jual 20 bps (0,1% per sisi).
+- Bagian 6: Rabu hari terbaik di kedua periode (+21,74 dan +48,37 bps), tetapi selisihnya dari rata-rata semua hari tidak nyata (p Holm 0,156). Diputuskan tidak diuji (keputusan B).
+
+## Temuan bagian 7 (selesai 25 Desember 2026)
+
+Kesimpulannya untuk pembaca ada di bagian "Kesimpulan Bagian 7" di `btc_fix.ipynb` (sel 309–312).
+
+Header 1 (selesai 25 Des 2026):
+- Beli di `Close` 19 Juli 2018 (7.466,21), return pertama 20 Juli 2018, 2.796 hari, modal 1.000 USDT, biaya beli 0,1%. BTC di akhir data tidak dijual.
+- **Pembanding bagian 7**: nilai akhir 9.734,08 (+873,41%), CAGR 34,59%, volatility 62,93%, drawdown maksimum −76,63% (8 Nov 2021 → 21 Nov 2022), Sharpe 0,79, Sortino 1,16, Calmar 0,45. Tanpa biaya 9.743,82 (+874,38%).
+- Harga turun 45,56% dari `Open` 1 Januari 2018 sampai `Close` 19 Juli 2018, jadi return sejak 1 Januari hanya +430,41%.
+- Nilai terendah 430 (15 Des 2018), tertinggi 16.680 (6 Okt 2025), drawdown akhir data −41,64%. Di bawah modal awal 370 hari (13,2%), terakhir 22 Apr 2020.
+- Cek: cocok dengan angka bagian 2 dan 3, cocok dengan hitungan langsung dari harga, dan sinyal satu hari mendapat return hari berikutnya.
+
+Header 2 (selesai 25 Des 2026), modal 1.000 USDT, biaya 0,1%, tanggal mulai sejak 1 Januari 2018:
+- 12 bulan (2.631 tanggal mulai): beli sekali menang 64,8%, median selisih +187 USDT. Beli sekali / DCA: median 1.509 / 1.316, persentil 5 365 / 574, terburuk 222 (5 Jan 2018) / 450 (1 Jul 2021), terbaik 11.909 / 5.488, berakhir rugi 30,3% / 26,2%.
+- 36 bulan (1.900): beli sekali menang 52,7%, median selisih +110. Median 2.762 / 3.253, persentil 5 1.163 / 1.015, terburuk 902 / 869, terbaik 15.199 / 12.253, berakhir rugi 0,3% / 3,7%.
+- Pemenang dari tanggal mulai yang sama tidak bergantung pada horizon (rasio BTC tetap setelah cicilan ke-12). Pada 1.900 tanggal mulai yang sama hasilnya 52,7% di kedua horizon.
+- Beli sekali menang per tahun mulai (12 bulan): 2018 12,3%, 2019 64,7%, 2020 99,7%, 2021 31,8%, 2022 45,2%, 2023 100%, 2024 97,8%, 2025 73,0% (74 tanggal). Median keunggulan saat menang +35,9%, saat kalah −24,4%.
+
+Header 3 (selesai 25 Des 2026), sejak 20 Juli 2018, biaya 0,1% per sisi:
+- Beli sekali / MA200 / fase 20%: nilai akhir 9.734,08 / 9.966,82 / 9.120,15; CAGR 34,59 / 35,01 / 33,45%; volatility 62,93 / 44,54 / 46,50%; drawdown maksimum −76,63 / −64,04 / −54,63%; Sharpe 0,79 / 0,90 / 0,85; Sortino 1,16 / 1,36 / 1,31; Calmar 0,45 / 0,55 / 0,61. Tanpa biaya 9.743,82 / 10.583,45 / 9.473,56.
+- Hari memegang BTC 100 / 56,72 / 64,99%, transaksi 1 / 60 / 38, total biaya 1,00 / 375,38 / 204,47 USDT. Periode pegang yang untung 7 dari 30 (MA200) dan 9 dari 19 (fase). Tanpa periode terbaik: MA200 2.389 (terbaik +317,1%), fase 1.825 (+399,6%). Keduanya berakhir memegang kas.
+- Return per tahun beli sekali / MA200 / fase: 2018 −50,5 / 0,0 / −23,3; 2019 +94,3 / +57,2 / +72,9; 2020 +302,0 / +173,9 / +361,5; 2021 +59,8 / −20,9 / +7,5; 2022 −64,2 / 0,0 / −29,0; 2023 +155,6 / +94,2 / +60,9; 2024 +121,3 / +81,7 / +26,6; 2025 −6,3 / −17,0 / −4,2; 2026 −17,0 / 0,0 / 0,0.
+- Pada puncak beli sekali 6 Okt 2025: 16.680 / 12.408 / 11.416. Peringkat akhir bergantung pada tanggal berakhirnya data.
+- Semua tanggal mulai sejak 19 Juli 2018, beli sekali / DCA / MA200. 12 bulan (2.432): tertinggi 63,9 / 10,6 / 25,5%, median 1.590 / 1.326 / 1.407, terburuk 238 / 450 / 359, rugi 26,9 / 23,8 / 29,9%. MA200 mengalahkan beli sekali 25,9%, DCA 69,0%. 36 bulan (1.701): tertinggi 34,7 / 35,5 / 29,8%, median 2.550 / 2.409 / 2.795, terburuk 902 / 869 / 948, rugi 0,4 / 4,2 / 0,2%. MA200 mengalahkan beli sekali 47,2%, DCA 39,2%.
+- Cek: sinyal fase sama dengan hitungan hari demi hari dari harga yang sudah terjadi, dan nilai per tanggal mulai cocok dengan `jalankan()`.
+
+Header 4 (selesai 25 Des 2026):
+- Uji utama (block bootstrap berpasangan melingkar, blok 30 hari ditetapkan sebelum melihat hasil, 10.000 ulangan, benih 42), MA200 dikurangi beli sekali: Sharpe +0,104 (95% −0,436 sampai +0,637, p 0,698, Holm 1,000), log return +0,308 poin % per tahun (−29,277 sampai +30,594, p 0,983, Holm 1,000). Blok 10 dan 90 hari: p Sharpe 0,700 dan 0,719, log return 0,986 dan 0,983.
+- Sinyal digeser melingkar (rencana menyebut geseran acak, tetapi semua 2.795 geseran dihitung sehingga tidak perlu pengacakan). MA200 asli / median / persentil 5 / persentil 95 geseran: Sharpe 0,90 / 0,53 / 0,10 / 1,40; nilai akhir 9.967 / 2.870 / 598 / 76.004; drawdown −64,04 / −68,82 / −81,42 / −53,60%. Geseran yang sama baik atau lebih baik: Sharpe 14,28%, nilai akhir 15,24%, drawdown 33,74%.
+- Varian, tren lawan beli sekali (CAGR %; Sharpe; drawdown %): 2018–2022 31,65 lawan 19,53; 0,82 lawan 0,62; −64,04 lawan −76,63. 2023–2026 39,82 lawan 58,68; 1,04 lawan 1,21; −31,67 lawan −49,53. MA50 53,76; 1,21; −57,96. MA100 52,62; 1,18; −38,46. MA150 50,92; 1,15; −44,83. MA250 (2.746 hari) 32,63 lawan 38,13; 0,83 lawan 0,83; −65,23. Biaya 0% 36,07; 0,91. 0,2% 33,95; 0,88. 0,5% 30,83; 0,83. Terlambat satu hari 35,13 lawan 34,91; 0,89 lawan 0,80; −54,52.
+- Biaya impas MA200 0,140% per sisi. Tren lebih baik dari 11 varian: Sharpe 10, CAGR 7, drawdown 11.
+- Sesuai keputusan C, MA yang lebih pendek tidak dipilih walaupun hasilnya lebih baik.
+
+Variabel yang bisa dipakai header lain: `uji`, `geser`, `kepekaan`, `impas`, `sinyal_ma200`, `sinyal_fase`, `strategi`, `ringkasan`, `rincian_transaksi()`, `nilai_tren()`, `tiga`, `WARNA`, `CICILAN`, `HORIZON`, `banding` (nilai akhir per tanggal mulai, kunci 12 dan 36), `bandingkan_dca(horizon, biaya)`, `data_harian`, `harga`, `return_harian`, `ma200`, `MODAL`, `BIAYA`, `TANGGAL_BELI`, `MULAI`, `HARI_SETAHUN`, `selalu_pegang`, `beli_sekali`, `jalankan(sinyal, biaya, mulai)`, `hitung_drawdown()`, `ringkas()`, `tgl_id()`. `jalankan()` memakai sinyal 0/1 dan menggesernya satu hari sendiri, jadi sinyal jangan digeser lagi.
+
+Catatan pengerjaan: header 1 di sel 283–289, header 2 di sel 290–294, header 3 di sel 295–301, header 4 di sel 302–308, kesimpulan di sel 309–312 (markdown saja). Atas permintaan pengguna, sel 290, 293, dan 294 diperjelas: 12 dan 36 bulan adalah waktu pengecekan nilai, bukan jumlah cicilan, dan setiap titik grafik adalah satu simulasi terpisah.
