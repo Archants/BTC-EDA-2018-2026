@@ -6,21 +6,18 @@ import perhitungan as p
 URL_REPO = 'https://github.com/Archants/BTC-EDA-2018-2026'
 URL_NOTEBOOK = f'{URL_REPO}/blob/main/btc_fix.ipynb'
 
-# Satu warna punya satu makna di seluruh dashboard. Semua warna data diuji untuk pembaca buta warna di atas warna panel
+# Satu warna punya satu makna di seluruh dashboard
 WARNA = {
-    'btc': '#338ced',          # harga BTC, dan strategi beli sekali
-    'cicil': '#e76624',        # strategi cicil modal 12 bulan
-    'tren': '#00a888',         # strategi tren MA200
-    'volatilitas': '#d28e05',
-    'naik': '#5cb531',         # selalu disertai tanda + atau arah batang
-    'turun': '#d9405f',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
-    'acuan': '#8b9ab8',        # garis pembanding
-    'latar': '#0c1426',        # empat warna dasar ini sama dengan .streamlit/config.toml
-    'panel': '#151f38',
-    'teks': '#eaf0fb',
-    'tautan': '#7db7f7',
-    'teks_kedua': '#a3b1cc',
-    'garis': '#2a385a',
+    'btc': '#257de0',          # harga BTC, dan strategi beli sekali
+    'cicil': '#f47230',        # strategi cicil modal 12 bulan
+    'tren': '#00b894',         # strategi tren MA200
+    'volatilitas': '#6a4ce2',
+    'naik': '#008a17',         # selalu disertai tanda + atau arah batang
+    'turun': '#f52a30',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
+    'acuan': '#7b8794',        # garis pembanding
+    'teks': '#14213d',
+    'teks_kedua': '#55627a',
+    'garis': '#e3e8ef',
 }
 HURUF = "'Schibsted Grotesk', sans-serif"
 
@@ -56,72 +53,33 @@ def data_harian():
 # ---- Komponen ----
 
 def pasang_gaya():
-    variabel = ' '.join(f'--{nama.replace("_", "-")}: {kode};' for nama, kode in WARNA.items())
-    st.html(f'<style>.stApp {{ {variabel} }}</style>')
     st.html('''<style>
     .stMainBlockContainer { max-width: none; padding: 5rem 5vw; }  /* isi memakai 90% lebar jendela */
-    .stMainBlockContainer h1 { max-width: 30em; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+    .stMainBlockContainer h1 { max-width: 22em; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
     .stMainBlockContainer p { max-width: 46rem; }
-    .pengantar { font-size: 1.15rem; line-height: 1.5; margin: 0; color: var(--teks-kedua); }
-
-    /* Panel dan susunannya. flex perlu diatur, karena Streamlit mengabaikan height pada wadah */
-    .stMainBlockContainer [class*="st-key-panel_"] { flex: 1 1 auto; height: auto; align-self: stretch; padding: 1.4rem 1.5rem; gap: 0.9rem;
-                                                     background: var(--panel); border-radius: 10px; }
-    .stMainBlockContainer [class*="st-key-panel_"] h3 { padding: 0 0 0.9rem; line-height: 1.3; text-wrap: balance; }
-    .stMainBlockContainer [class*="st-key-panel_"] > :last-child:has(.stPageLink) { margin-top: auto; }
-    .stMainBlockContainer .st-key-utama, .stMainBlockContainer .st-key-susunan { display: grid; align-items: stretch; gap: 1.1rem; }
-    .stMainBlockContainer .st-key-utama > *, .stMainBlockContainer .st-key-susunan > * { align-self: stretch; height: auto; }
-    .stMainBlockContainer .st-key-utama { grid-template-columns: minmax(15rem, 1fr) 3.6fr; margin-top: 0.6rem; }
-    .stMainBlockContainer .st-key-susunan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-    /* Angka kunci */
-    .stMainBlockContainer .st-key-panel_angka > *, .st-key-panel_angka .stHtml { flex: 1 1 auto; height: 100%; }
-    .angka-kunci { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; height: 100%; margin: 0 !important; padding: 0 !important; }
+    .pengantar { font-size: 1.2rem; line-height: 1.5; max-width: 40rem; margin: 0; }
+    .angka-kunci { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem 2rem;
+                   margin: 0.75rem 0 0.5rem !important; padding: 0 !important; }
     .angka-kunci dt { font-weight: 600; margin: 0; padding: 0; }
     .angka-kunci dd { margin: 0; padding: 0; }
-    .angka-kunci .nilai { font-size: clamp(2rem, 2.1vw, 3rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
-    .angka-kunci > :first-child .nilai { font-size: clamp(2.4rem, 3.5vw, 5rem); line-height: 1.1; letter-spacing: -0.03em; }
-    .angka-kunci .arti { font-size: clamp(0.9rem, 0.75vw, 1.1rem); line-height: 1.4; color: var(--teks-kedua); }
-
-    /* Visual kecil: batang perbandingan dan rentang */
-    .banding { display: grid; gap: 0.8rem; }
-    .banding .baris, .rentang .ujung { display: flex; justify-content: space-between; gap: 1rem; }
-    .banding .nama, .rentang .ujung { color: var(--teks-kedua); }
-    .banding .nilai { font-weight: 700; white-space: nowrap; }
-    .banding .jalur { height: 12px; margin-top: 0.3rem; }
-    .banding .jalur.skala { background: var(--garis); border-radius: 0 4px 4px 0; }
-    .banding .batang { height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; }
-    .rentang .bidang { position: relative; height: 3.6rem; }
-    .rentang .nol { position: absolute; top: 1.5rem; bottom: 0; border-left: 1px dashed var(--acuan); }
-    .rentang .pita { position: absolute; top: 2.2rem; height: 12px; border-radius: 4px; opacity: 0.5; }
-    .rentang .titik { position: absolute; top: calc(2.2rem - 2px); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
-                      border: 2px solid var(--panel); }
-    .rentang .label { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
-    .rentang .label.nilai { font-weight: 700; translate: 0 0; }
-
-    /* Grafik */
+    .angka-kunci .nilai { font-size: 2rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+    .angka-kunci .arti { font-size: 0.9rem; line-height: 1.4; color: #55627a; }
     .stMainBlockContainer [class*="st-key-grafik"] { flex: none; height: clamp(420px, 55vh, 760px); }  /* grafik lebar tidak menjadi gepeng */
-    .spikeline:not([stroke-dasharray]) { display: none; }  /* lapisan latar yang digambar Plotly di bawah garis penanda */
+    .spikeline:not([stroke-dasharray]) { display: none; }  /* lapisan putih yang digambar Plotly di bawah garis penanda */
     /* Kotak keterangan diberi jarak mendatar dari titik. Di dekat tepi kanan grafik kotaknya pindah ke kiri (x teksnya negatif).
        Jarak tegaknya diatur di kotak_keterangan(), karena Plotly membatalkan geseran tegak dari CSS */
     .hovertext { translate: 14px 0; }
     .hovertext:has(text.nums[x^="-"]) { translate: -14px 0; }
-
+    .stColumn h3 { padding-top: 0; }
     .stPageLink a { padding: 0; background: none; }
-    .stPageLink a p { color: var(--tautan); text-decoration: underline; text-underline-offset: 3px; }
-    .kaki { font-size: 0.9rem; line-height: 1.6; color: var(--teks-kedua); }
-    .kaki a { color: var(--tautan); }
-
-    @media (max-width: 960px) {
-        .stMainBlockContainer .st-key-utama { grid-template-columns: minmax(0, 1fr); }
-        .stMainBlockContainer .st-key-susunan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .angka-kunci { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.2rem 1rem; }
-        .angka-kunci .nilai, .angka-kunci > :first-child .nilai { font-size: 1.55rem; line-height: 1.25; }
-    }
+    .stPageLink a p { color: #1b64be; text-decoration: underline; text-underline-offset: 3px; }
+    .kaki { font-size: 0.9rem; line-height: 1.6; color: #55627a; }
+    .kaki a { color: #1b64be; }
     @media (max-width: 640px) {
-        .stMainBlockContainer h1 { font-size: 1.8rem; }
-        .stMainBlockContainer .st-key-susunan { grid-template-columns: minmax(0, 1fr); }
-        .stMainBlockContainer [class*="st-key-panel_"] { padding: 1.1rem; }
+        .stMainBlockContainer h1 { font-size: 1.9rem; }
+        .angka-kunci { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; }
+        .angka-kunci .nilai { font-size: 1.55rem; }
+        .stHorizontalBlock { gap: 0.25rem; margin-bottom: 1rem; }
     }
     </style>''')
 
@@ -132,41 +90,11 @@ def pembuka(judul, pengantar):
     st.html(f'<p class="pengantar">{pengantar}</p>')
 
 
-def panel(kunci):
-    """Wadah berlatar panel. Kunci harus unik di tiap halaman."""
-    return st.container(key=f'panel_{kunci}')
-
-
 def angka_kunci(daftar):
-    """Deretan angka kunci, yang pertama paling besar. Tiap isi: (nama, nilai, arti)."""
+    """Deretan angka kunci. Tiap isi: (nama, nilai, arti)."""
     st.html('<dl class="angka-kunci">' + ''.join(
         f'<div><dt>{nama}</dt><dd class="nilai">{nilai}</dd><dd class="arti">{arti}</dd></div>'
         for nama, nilai, arti in daftar) + '</dl>')
-
-
-def batang_banding(baris, warna, skala=None):
-    """Batang perbandingan kecil yang dimulai dari nol. Tiap baris: (nama, nilai, tulisan nilai), dan nilainya tidak boleh negatif.
-
-    skala: nilai saat batang penuh. Kalau diisi, jalur penuhnya ikut ditampilkan. Kalau kosong, dipakai nilai terbesar.
-    """
-    penuh = skala or max(nilai for _, nilai, _ in baris)
-    st.html('<div class="banding">' + ''.join(
-        f'<div><div class="baris"><span class="nama">{nama}</span><span class="nilai">{tulisan}</span></div>'
-        f'<div class="jalur{" skala" if skala else ""}"><div class="batang" style="width:{nilai / penuh * 100:.2f}%;background:{WARNA[warna]}"></div></div></div>'
-        for nama, nilai, tulisan in baris) + '</div>')
-
-
-def rentang(bawah, titik, atas, warna, batas):
-    """Selang kepercayaan mendatar dengan garis nol. batas: ujung kiri dan kanan bidang, yaitu -batas dan +batas."""
-    letak = [(nilai + batas) / (2 * batas) * 100 for nilai in (bawah, titik, atas)]
-    st.html(
-        '<div class="rentang"><div class="bidang">'
-        '<span class="nol" style="left:50%"></span><span class="label" style="left:50%;translate:-100% 0;padding-right:0.4rem">Nol</span>'
-        f'<span class="pita" style="left:{letak[0]:.2f}%;width:{letak[2] - letak[0]:.2f}%;background:{WARNA[warna]}"></span>'
-        f'<span class="titik" style="left:{letak[1]:.2f}%;background:{WARNA[warna]}"></span>'
-        f'<span class="label nilai" style="left:{letak[1]:.2f}%">{angka(titik, tanda=True)}</span></div>'
-        f'<div class="ujung" style="padding:0.2rem {100 - letak[2]:.2f}% 0 {letak[0]:.2f}%">'
-        f'<span>{angka(bawah, tanda=True)}</span><span>{angka(atas, tanda=True)}</span></div></div>')
 
 
 def grafik(fig, judul, keterangan, kunci):
@@ -179,7 +107,7 @@ def grafik(fig, judul, keterangan, kunci):
         margin=dict(l=8, r=8, t=16, b=100),
         legend=dict(orientation='h', x=0, xanchor='left', y=0, yref='container', yanchor='bottom'),
         modebar=dict(bgcolor='rgba(0,0,0,0)', color=WARNA['acuan'], activecolor=WARNA['btc']),
-        hoverlabel=dict(showarrow=False, bgcolor=WARNA['latar'], bordercolor=WARNA['acuan'], font=dict(family=HURUF, size=14, color=WARNA['teks']), align='left'),
+        hoverlabel=dict(showarrow=False, bgcolor='#ffffff', bordercolor=WARNA['garis'], font=dict(family=HURUF, size=14, color=WARNA['teks']), align='left'),
     )
     fig.update_xaxes(showgrid=False, zeroline=False, automargin=True, linecolor=WARNA['garis'], tickfont_color=WARNA['teks_kedua'],
                      title_font=dict(size=14, color=WARNA['teks_kedua']), title_standoff=12)
