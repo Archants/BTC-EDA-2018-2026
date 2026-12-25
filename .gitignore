@@ -38,3 +38,9 @@ Thumbs.db
 desktop.ini
 
 data/*.zip
+
+# ---- File kerja lokal ----
+/CLAUDE.md
+/Histori.md
+/Konteks.md
+/btc_eda_all.ipynb
