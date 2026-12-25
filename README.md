@@ -18,7 +18,7 @@ Kekuatan bukti dan keterbatasannya dibahas di bagian 8 notebook.
 
 ## Dataset
 
-Data berupa candlestick (kline) BTC/USDT dengan empat resolusi waktu, diambil dari Kaggle:
+Data berupa candlestick (kline) BTC/USDT dengan empat resolusi waktu, diambil dari Kaggle: [Bitcoin Historical Datasets (Binance API)](https://www.kaggle.com/datasets/novandraanugrah/bitcoin-historical-datasets-2018-2024) oleh `novandraanugrah`.
 
 | File | Interval | Jumlah baris |
 |---|---|---|
@@ -42,7 +42,9 @@ Meski nama file memuat "2018_to_2025", baris datanya berlanjut sampai pertengaha
 | `Taker buy quote asset volume` | Volume USDT yang dibeli oleh taker |
 | `Ignore` | Kolom tidak terpakai |
 
-Folder `data/` **ikut di-push** ke GitHub, jadi setelah clone data sudah tersedia. Langkah mengunduh ulang dari Kaggle (lihat bawah) hanya perlu kalau ingin memperbarui data.
+Folder `data/` **ikut di-push** ke GitHub, jadi setelah clone data sudah tersedia dan tidak perlu diunduh lagi.
+
+**Analisis ini terkunci pada data sampai 15 Maret 2026.** Angka dan interpretasi di notebook ditulis untuk data tersebut, jadi notebook sengaja berhenti dengan pesan error kalau tanggal akhir datanya berubah. Untuk memakai data yang lebih baru, pembersihan data dan semua interpretasinya harus ditinjau ulang.
 
 ## Cakupan Analisis
 
@@ -70,6 +72,7 @@ Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashb
 │   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv
 ├── dashboard/             # dashboard Streamlit (belum dikerjakan)
 ├── btc_fix.ipynb          # notebook analisis
+├── requirements.txt       # daftar library dan versinya
 ├── .gitignore
 └── README.md
 ```
@@ -92,30 +95,11 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
 
-pip install numpy pandas matplotlib seaborn scipy statsmodels jupyter kaggle streamlit
+pip install -r requirements.txt
+pip install jupyterlab          # tidak perlu kalau memakai VS Code
 ```
 
-### 3. (Opsional) Unduh ulang dataset dari Kaggle
-
-Lewati langkah ini kalau cukup memakai data yang sudah ada di folder `data/`.
-
-1. Buat token API di pengaturan akun Kaggle (*Settings → API → Create New Token*).
-2. Simpan token di `~/.kaggle/access_token`. Di Windows PowerShell:
-   ```powershell
-   mkdir -p ~\.kaggle
-   [System.IO.File]::WriteAllText("$HOME\.kaggle\access_token", "TOKEN_KAGGLE_KAMU")
-   ```
-   Pakai `WriteAllText` agar file tersimpan dalam UTF-8. `echo` di PowerShell bisa menyimpan UTF-16 dan membuat token terbaca salah.
-3. Cek instalasi dengan `kaggle --version`.
-4. Unduh dataset ke folder `data/`:
-   ```bash
-   kaggle datasets download -d novandraanugrah/bitcoin-historical-datasets-2018-2024 -p data --unzip
-   ```
-   Sumber: [Bitcoin Historical Datasets (Binance API)](https://www.kaggle.com/datasets/novandraanugrah/bitcoin-historical-datasets-2018-2024) oleh `novandraanugrah`. Arsip aslinya bernama `bitcoin-historical-datasets-2018-2024.zip`.
-
-> Token Kaggle bersifat rahasia. `.gitignore` sudah mengecualikan `access_token`, `kaggle.json`, dan `.env`, tetapi tetap jangan menaruh token di dalam notebook.
-
-### 4. Jalankan notebook
+### 3. Jalankan notebook
 
 ```bash
 jupyter lab
@@ -125,7 +109,7 @@ Buka `btc_fix.ipynb` lalu jalankan sel dari atas.
 
 ## Library
 
-`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`, `streamlit` (untuk dashboard)
+`numpy`, `pandas`, `matplotlib`, `seaborn`, `scipy`, `statsmodels`, `jinja2` (untuk tabel berwarna), `ipykernel` (untuk menjalankan notebook), `streamlit` (untuk dashboard). Versi persisnya ada di `requirements.txt`.
 
 ## Catatan
 
