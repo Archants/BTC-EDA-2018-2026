@@ -12,8 +12,8 @@ WARNA = {
     'cicil': '#f47230',        # strategi cicil modal 12 bulan
     'tren': '#00b894',         # strategi tren MA200
     'volatilitas': '#6a4ce2',
-    'naik': '#008a17',         # selalu disertai tanda + atau arah batang
-    'turun': '#f52a30',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
+    'naik': '#037b66',         # selalu disertai tanda + atau arah batang
+    'turun': '#d60a22',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
     'acuan': '#7b8794',        # garis pembanding
     'teks': '#14213d',
     'teks_kedua': '#55627a',

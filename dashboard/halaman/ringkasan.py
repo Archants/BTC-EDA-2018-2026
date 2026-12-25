@@ -32,11 +32,21 @@ t.angka_kunci([
 def grafik_harga():
     puncak = harga.cummax().clip(lower=harga_awal)
     fig = go.Figure()
-    # Garis tak terlihat ini menjadi batas bawah arsiran, supaya garis harga tetap digambar paling atas
-    fig.add_scatter(x=harga.index, y=harga, mode='lines', line_width=0, showlegend=False, hoverinfo='skip')
-    fig.add_scatter(x=puncak.index, y=puncak, name='Penurunan dari puncak sebelumnya', mode='lines',
-                    line=dict(color=t.WARNA['acuan'], width=1.2), fill='tonexty', fillcolor='rgba(245,42,48,0.85)', hoverinfo='skip')
-    fig.add_scatter(x=harga.index, y=harga, name='Harga BTC', mode='lines', line=dict(color=t.WARNA['btc'], width=2),
+    dd = harian['Drawdown']
+    # Satu arsiran per periode penurunan: memudar ke arah puncak, dan makin pekat kalau penurunannya makin dalam
+    di_bawah = dd < 0
+    for _, hari in harga.index[di_bawah].groupby((~di_bawah).cumsum()[di_bawah]).items():
+        i, j = harga.index.get_loc(hari[0]), harga.index.get_loc(hari[-1])
+        x = harga.index[max(i - 1, 0):j + 2]  # dari hari puncak sampai hari pulih
+        puncak_lama = puncak.iloc[i]
+        pekat = 0.10 + 0.65 * dd[hari].min() / dd.min()
+        fig.add_scatter(x=[*x, x[-1], x[0]], y=[*harga[x].clip(upper=puncak_lama), puncak_lama, puncak_lama], mode='lines', line_width=0,
+                        fill='toself', fillgradient=dict(type='vertical', colorscale=[(0, f'rgba(214,10,34,{pekat:.2f})'), (1, 'rgba(214,10,34,0.08)')]),
+                        showlegend=False, hoverinfo='skip')
+    # Hanya digambar saat harga di bawahnya, supaya tidak tembus di belakang garis harga yang sedikit transparan
+    fig.add_scatter(x=puncak.index, y=puncak.where(di_bawah | di_bawah.shift(-1, fill_value=False)), name='Puncak sebelumnya', mode='lines',
+                    line=dict(color=t.WARNA['teks_kedua'], width=1.3, dash='5px,3px'), hoverinfo='skip')
+    fig.add_scatter(x=harga.index, y=harga, name='Harga BTC', mode='lines', line=dict(color=t.WARNA['btc'], width=1.2), opacity=0.7,
                     hoverinfo='none')
     bawah, atas = np.log10(2300), np.log10(150_000)  # batas sumbu Y dalam skala log
     t.kotak_keterangan(fig, harga.index, (np.log10(harga) - bawah) / (atas - bawah),
