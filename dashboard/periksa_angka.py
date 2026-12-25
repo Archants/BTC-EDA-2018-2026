@@ -109,6 +109,9 @@ def periksa():
     cek('Beli sekali, drawdown maksimum (%)', ringkas.loc[p.BELI_SEKALI, 'Drawdown maksimum'] * 100, -76.63)
     cek('Tren MA200, drawdown maksimum (%)', ringkas.loc[p.TREN, 'Drawdown maksimum'] * 100, -64.04)
 
+    sharpe = p.simulasi(harga, awal).pct_change().dropna().apply(p.hitung_sharpe)
+    cek('Selisih Sharpe tren MA200 dan beli sekali', sharpe[p.TREN] - sharpe[p.BELI_SEKALI], 0.10)
+
     # Semua tanggal mulai: ringkasan yang selalu tampil di samping simulasi. Sekaligus menguji setiap pilihan tanggal
     semua_mulai = harga.loc[awal:akhir].index
     with ProcessPoolExecutor(PROSES) as kolam:
