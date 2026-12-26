@@ -124,11 +124,23 @@ def periksa():
     kelompok = p.return_menurut_tekanan_beli(harian)
     for nomor, notebook in zip(range(1, 11), [-2.395, -1.721, -1.381, -0.704, -0.314, 0.170, 1.168, 1.753, 1.997, 1.989]):
         cek(f'Log return hari yang sama, kelompok {nomor} (%)', kelompok.loc[nomor, 'Hari yang sama'] * 100, notebook, 3)
+    nomor = pd.qcut(harian['Imbalance'], 10, labels=False)
+    cek('Hari naik di kelompok tekanan beli terendah (%)', (lr[nomor == 0] > 0).mean() * 100, 17.3, 1)
+    cek('Hari naik di kelompok tekanan beli tertinggi (%)', (lr[nomor == 9] > 0).mean() * 100, 79.0, 1)
+    volume_relatif = (harian['Volume'] / harian['Volume'].shift(1).rolling(30).median()).dropna()
+    nomor, gerak = pd.qcut(volume_relatif, 5, labels=False), lr[volume_relatif.index]
+    cek('Median |log return|, seperlima volume terendah (%)', gerak[nomor == 0].abs().median() * 100, 0.60)
+    cek('Median |log return|, seperlima volume tertinggi (%)', gerak[nomor == 4].abs().median() * 100, 3.47)
+    cek('Hari naik, seperlima volume tertinggi (%)', (gerak[nomor == 4] > 0).mean() * 100, 50.1, 1)
     kotak = pola.set_index(['Hari', 'Jam (UTC)'])['Volume relatif']
     pastikan('Kotak volume tertinggi Selasa 14:00 dan terendah Minggu 05:00',
              kotak.idxmax() == ('Selasa', 14) and kotak.idxmin() == ('Minggu', 5))
     cek('Volume relatif Selasa 14:00', kotak.max(), 1.90)
     cek('Volume relatif Minggu 05:00', kotak.min(), 0.55)
+    akhir_pekan = pola['Nomor hari'] >= 5
+    cek('Volume akhir pekan terhadap hari kerja (%)',
+        (pola.loc[akhir_pekan, 'Volume relatif'].mean() / pola.loc[~akhir_pekan, 'Volume relatif'].mean() - 1) * 100, -37, 0)
+    pastikan('Rata-rata return semua kotak di bawah biaya beli lalu jual 20 bps', pola['Rata-rata log return (bps)'].abs().max() < 2 * p.BIAYA * 1e4)
     # Heatmap return tidak ada di notebook, jadi rata-ratanya digabung kembali per jam lalu dicocokkan dengan profil 24 jam
     cek('Jumlah return per jam', pola['Jumlah return'].sum(), 71753, 0)
     berbobot = pola['Rata-rata log return (bps)'] * pola['Jumlah return']

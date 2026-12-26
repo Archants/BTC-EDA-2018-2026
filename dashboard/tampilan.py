@@ -65,6 +65,11 @@ def data_fase():
     return p.muat_fase()
 
 
+@st.cache_data
+def data_pola_waktu():
+    return p.muat_pola_waktu()
+
+
 # ---- Komponen ----
 
 def pasang_gaya():
@@ -112,10 +117,10 @@ def angka_kunci(daftar):
         for nama, nilai, arti in daftar) + '</dl>')
 
 
-def grafik(fig, judul, keterangan, kunci):
+def grafik(fig, judul, keterangan, kunci, bawah=None):
     """Tampilkan grafik Plotly dengan gaya bersama. Keterangan dibaca oleh pembaca layar, kunci harus unik di tiap halaman.
 
-    judul=None kalau judulnya sudah ditulis di atas kontrol grafik ini.
+    judul=None kalau judulnya sudah ditulis di atas kontrol grafik ini. bawah: ruang di bawah grafik (piksel) kalau bawaannya tidak cukup.
     """
     if judul:
         st.subheader(judul, anchor=False)
@@ -124,7 +129,7 @@ def grafik(fig, judul, keterangan, kunci):
         template='none', separators=',.',
         font=dict(family=HURUF, size=14, color=WARNA['teks']),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-        margin=dict(l=8, r=8, t=16, b=100 if berlegenda else 60),
+        margin=dict(l=8, r=8, t=16, b=bawah or (100 if berlegenda else 60)),
         legend=dict(orientation='h', x=0, xanchor='left', y=0, yref='container', yanchor='bottom'),
         modebar=dict(bgcolor='rgba(0,0,0,0)', color=WARNA['acuan'], activecolor=WARNA['btc']),
         hoverlabel=dict(showarrow=False, bgcolor='#ffffff', bordercolor=WARNA['garis'], font=dict(family=HURUF, size=14, color=WARNA['teks']), align='left'),
