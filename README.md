@@ -20,9 +20,7 @@ Return di temuan 1 dihitung tanpa biaya transaksi, sedangkan temuan 5 memakai bi
 
 ## Dashboard
 
-<!-- Setelah dipublikasikan, ganti alamatnya lalu hapus tanda komentar ini:
-**[Buka dashboard](https://NAMA-APLIKASI.streamlit.app)**. Kalau muncul halaman tidur karena lama tidak dibuka, klik tombol di halaman itu dan tunggu sebentar.
--->
+**[Buka dashboard](https://archants-btc-dashboard.streamlit.app)**. Kalau muncul halaman tidur karena lama tidak dibuka, klik tombol di halaman itu dan tunggu sebentar.
 
 ![Halaman Ringkasan: empat angka kunci dan grafik harga Bitcoin dengan arsiran saat harga di bawah puncaknya](dashboard/gambar/ringkasan.png)
 
