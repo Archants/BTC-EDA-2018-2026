@@ -89,11 +89,31 @@ def periksa():
     print('\nVolatilitas')
     cek('Gabungan 2018-2022 (%)', p.volatilitas(lr['2018':'2022']) * 100, 76.21)
     cek('Gabungan 2023-2025 (%)', p.volatilitas(lr['2023':'2025']) * 100, 46.25)
+    cek('Seluruh periode (%)', p.volatilitas(lr) * 100, 66.47)
+    cek('Perubahan 2023-2025 terhadap 2018-2022 (%)', (p.volatilitas(lr['2023':'2025']) / p.volatilitas(lr['2018':'2022']) - 1) * 100, -39.3, 1)
     vol_tahunan = p.volatilitas_per_tahun(lr) * 100
     for tahun, notebook in zip(range(2018, 2027), [84.03, 68.16, 80.95, 80.93, 64.41, 43.57, 52.68, 41.67, 62.26]):
         cek(f'Tahun {tahun} (%)', vol_tahunan[tahun], notebook)
     cek('Rolling 30 hari tertinggi (%)', p.volatilitas_rolling(lr, 30).max() * 100, 211.78)
     cek('Rolling 30 hari di akhir data (%)', p.volatilitas_rolling(lr, 30).iloc[-1] * 100, 49.12)
+    rolling_90 = p.volatilitas_rolling(lr, 90) * 100
+    cek('Rolling 90 hari tertinggi (%)', rolling_90.max(), 135.06)
+    cek('Rolling 90 hari terendah (%)', rolling_90.min(), 27.68)
+    cek('Rolling 90 hari di akhir data (%)', rolling_90.iloc[-1], 57.24)
+    ewma = p.volatilitas_ewma(lr) * 100
+    pastikan('EWMA mulai 31 Maret 2018', ewma.first_valid_index() == utc('2018-03-31'))
+    cek('EWMA tertinggi (%)', ewma.max(), 245.90)
+    cek('EWMA terendah (%)', ewma.min(), 20.38)
+    cek('EWMA median (%)', ewma.median(), 55.99)
+    cek('EWMA di akhir data (%)', ewma.iloc[-1], 55.08)
+    cek('EWMA pada 11 April 2020 (%)', ewma[utc('2020-04-11')], 127.86)
+    pastikan('Puncak EWMA 13 Maret 2020, dan puncak jendela 90 dan 365 hari memuat 12 Maret 2020',
+             ewma.idxmax() == utc('2020-03-13')
+             and all(0 <= (p.volatilitas_rolling(lr, j).idxmax() - utc('2020-03-12')).days < j for j in (90, 365)))
+    cek('Return 12 Maret 2020 (%)', r[utc('2020-03-12')] * 100, -39.50)
+    cek('Jumlah hari ekstrem', (lr.abs() >= lr.abs().quantile(0.95)).sum(), 150, 0)
+    cek('Batas hari ekstrem, |log return| (%)', lr.abs().quantile(0.95) * 100, 7.31)
+    cek('Korelasi return hari ini dan besok', lr.autocorr(1), -0.067, 3)
     semua, setelah = p.peluang_ekstrem(lr)
     cek('Peluang hari ekstrem, semua hari (%)', semua * 100, 5.01)
     cek('Peluang hari ekstrem setelah hari ekstrem (%)', setelah * 100, 12.00)
@@ -141,8 +161,8 @@ def periksa():
     print('\nBatas kontrol')
     pastikan('Slider 0 sampai 20 hari: return selalu turun',
              bool((np.diff([(1 + p.tanpa_hari_terbaik(r, n)).prod() for n in range(21)]) < 0).all()))
-    pastikan('Jendela volatilitas 30, 90, dan 365 hari terisi penuh',
-             all(p.volatilitas_rolling(lr, j).notna().sum() == len(lr) - j + 1 for j in (30, 90, 365)))
+    pastikan('Jendela volatilitas 90 dan 365 hari terisi penuh',
+             all(p.volatilitas_rolling(lr, j).notna().sum() == len(lr) - j + 1 for j in (90, 365)))
     pastikan('Modal 100 dan 100.000 USDT hanya mengubah skala',
              all(np.allclose(p.simulasi(harga, awal, m) / m, p.simulasi(harga, awal) / 1000) for m in (100, 100_000)))
     for salah in (awal - pd.Timedelta(days=1), akhir + pd.Timedelta(days=1)):

@@ -1,5 +1,6 @@
 """Gaya bersama semua halaman: warna, format angka Indonesia, grafik, dan kaki halaman."""
 import numpy as np
+import plotly.graph_objects as go
 import streamlit as st
 
 import perhitungan as p
@@ -180,6 +181,27 @@ def kotak_keterangan(fig, x, posisi, isi, jarak=0.12):
     fig.add_scatter(x=x, y=letak.where(letak > 0.1, posisi + jarak), yaxis='y2', mode='lines', line_width=0, showlegend=False,
                     customdata=isi, hovertemplate='%{customdata}<extra></extra>')
     fig.update_layout(hovermode='x', yaxis2=dict(overlaying='y', range=[0, 1], fixedrange=True, visible=False))
+
+
+def batang_tahunan(nilai, warna, batas, isi, tanda=False):
+    """Grafik batang per tahun kalender. Tahun terakhir bergaris miring, karena 2026 baru sampai 15 Maret.
+
+    nilai: persen dengan indeks tahun. warna: satu warna, atau satu untuk tiap tahun. batas: batas sumbu Y. isi: teks kotak keterangan.
+    Label batangnya tanpa desimal, supaya tidak bertumpuk di layar ponsel.
+    """
+    x, warna, berjalan = nilai.index.astype(str), np.broadcast_to(warna, len(nilai)), nilai.index == nilai.index[-1]
+    fig = go.Figure()
+    for nama, pilih, pola in [('Tahun penuh', ~berjalan, {}),
+                              ('Tahun berjalan, sampai 15 Maret 2026', berjalan, dict(shape='/', fgcolor=warna[-1], bgcolor='#ffffff', size=7))]:
+        fig.add_bar(x=x[pilih], y=nilai[pilih], name=nama, width=0.62, showlegend=bool(pola), hoverinfo='none',
+                    text=[persen(n / 100, 0, tanda=tanda) for n in nilai[pilih]], textposition='outside', constraintext='none',
+                    cliponaxis=False, textfont=dict(size=14, weight=600),
+                    marker=dict(color=warna[pilih], line=dict(color=warna[pilih], width=1.5), pattern=pola))
+    bawah, atas = batas
+    kotak_keterangan(fig, x, (nilai - bawah) / (atas - bawah), isi)
+    fig.update_layout(dragmode=False, barmode='overlay', showlegend=True, yaxis=dict(range=[bawah, atas], fixedrange=True, ticksuffix='%'))
+    fig.update_xaxes(title_text='Tahun kalender (UTC)', type='category', fixedrange=True, autotickangles=[0, 60, 90])  # miring di layar ponsel
+    return fig
 
 
 def kaki_halaman():

@@ -68,24 +68,12 @@ def grafik_tahunan():
     tahunan = p.return_per_tahun(r) * 100
     akhir = harga.groupby(harga.index.year).last()
     awal = akhir.shift(1).fillna(harga_awal)
-    berjalan = tahunan.index == harga.index[-1].year
-    x = tahunan.index.astype(str)
     warna = np.where(tahunan > 0, t.WARNA['naik'], t.WARNA['turun'])
-    fig = go.Figure()
-    for nama, pilih, pola in [('Tahun penuh', ~berjalan, {}),
-                              ('Tahun berjalan, sampai 15 Maret 2026', berjalan, dict(shape='/', fgcolor=t.WARNA['turun'], bgcolor='#ffffff', size=7))]:
-        fig.add_bar(x=x[pilih], y=tahunan[pilih], name=nama, width=0.62, showlegend=bool(pola), hoverinfo='none',
-                    text=[t.persen(nilai / 100, 0, tanda=True) for nilai in tahunan[pilih]], textposition='outside', constraintext='none',
-                    cliponaxis=False, textfont=dict(size=14, weight=600),
-                    marker=dict(color=warna[pilih], line=dict(color=warna[pilih], width=1.5), pattern=pola))
-    bawah, atas = -110, 350
-    t.kotak_keterangan(fig, x, (tahunan - bawah) / (atas - bawah),
-                       [f"{tahun}{' (sampai 15 Maret)' if b else ''}<br><b>{t.persen(nilai / 100, tanda=True)}</b><br>"
-                        f'{t.angka(a, 0)} menjadi {t.angka(z, 0)} USDT'
-                        for tahun, b, nilai, a, z in zip(tahunan.index, berjalan, tahunan, awal, akhir)])
-    fig.update_layout(dragmode=False, barmode='overlay', showlegend=True, yaxis=dict(title_text='Return (%)', range=[bawah, atas], fixedrange=True, tickvals=[-100, 0, 100, 200, 300],
-                                                 ticksuffix='%'))
-    fig.update_xaxes(title_text='Tahun kalender (UTC)', type='category', fixedrange=True, autotickangles=[0, 60, 90])  # miring di layar ponsel
+    fig = t.batang_tahunan(tahunan, warna, (-110, 350), [
+        f"{tahun}{' (sampai 15 Maret)' if tahun == 2026 else ''}<br><b>{t.persen(nilai / 100, tanda=True)}</b><br>"
+        f'{t.angka(a, 0)} menjadi {t.angka(z, 0)} USDT'
+        for tahun, nilai, a, z in zip(tahunan.index, tahunan, awal, akhir)], tanda=True)
+    fig.update_layout(yaxis=dict(title_text='Return (%)', tickvals=[-100, 0, 100, 200, 300]))
     fig.add_hline(y=0, line=dict(color=t.WARNA['acuan'], width=1))
     return fig
 

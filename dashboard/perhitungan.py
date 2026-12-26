@@ -12,6 +12,7 @@ FOLDER_DATA = Path(__file__).resolve().parent.parent / 'data' / 'processed'
 HARI_SETAHUN = 365           # BTC diperdagangkan setiap hari
 BIAYA = 0.001                # 0,1% setiap kali membeli atau menjual
 JENDELA_MA = 200
+LAMBDA_EWMA = 0.94            # nilai baku RiskMetrics untuk data harian
 CICILAN = 12                 # jumlah cicilan bulanan
 BELI_SEKALI, CICIL, TREN = 'Beli sekali', 'Cicil modal 12 bulan', 'Tren MA200'
 
@@ -103,6 +104,15 @@ def volatilitas(log_return):
 
 def volatilitas_rolling(log_return, jendela):
     return log_return.rolling(jendela).std() * np.sqrt(HARI_SETAHUN)
+
+
+def volatilitas_ewma(log_return):
+    """Volatilitas EWMA: varians hari ini = 0,94 x varians kemarin + 0,06 x kuadrat return hari ini.
+
+    89 hari pertama dikosongkan karena nilai awalnya belum stabil, jadi mulai 31 Maret 2018 seperti ringkasan di notebook.
+    """
+    varians = (log_return ** 2).ewm(alpha=1 - LAMBDA_EWMA, adjust=False, min_periods=90).mean()
+    return np.sqrt(varians * HARI_SETAHUN)
 
 
 def volatilitas_per_tahun(log_return):
