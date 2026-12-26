@@ -2,7 +2,9 @@
 
 Exploratory Data Analysis (EDA) terhadap harga historis Bitcoin dari Januari 2018 sampai Maret 2026. Fokusnya adalah memahami pola harga, tren, dan volatilitas BTC, serta mengukur risiko dan imbal hasil harian.
 
-> **Status:** analisis (bagian 0–8) selesai di `btc_fix.ipynb`. Dashboard sedang dikerjakan.
+Hasilnya ada dalam dua bentuk:
+- **Dashboard Streamlit** di `dashboard/`: ringkasan interaktif yang bisa dibaca tanpa latar belakang keuangan.
+- **Notebook** `btc_fix.ipynb`: analisis lengkap beserta kode dan uji statistiknya.
 
 ## Temuan Utama
 
@@ -14,7 +16,26 @@ Berlaku untuk BTC/USDT di Binance, 1 Januari 2018 sampai 15 Maret 2026.
 4. **Volume, tekanan beli, dan waktu menandai aktivitas, bukan arah harga berikutnya.** Korelasi tekanan beli dengan return 0,393 pada hari yang sama, tetapi hanya 0,022 untuk besok.
 5. **Tidak ada strategi yang terbukti paling baik.** Mengikuti tren MA200 menurunkan drawdown maksimum (−64,04% dibandingkan −76,63% untuk beli sekali, sejak 19 Juli 2018), tetapi keunggulan Sharpe-nya tidak terbukti.
 
-Kekuatan bukti dan keterbatasannya dibahas di bagian 8 notebook.
+Return di temuan 1 dihitung tanpa biaya transaksi, sedangkan temuan 5 memakai biaya 0,1% per transaksi. Kekuatan bukti dan keterbatasannya dibahas di halaman terakhir dashboard dan bagian 8 notebook.
+
+## Dashboard
+
+<!-- Setelah dipublikasikan, ganti alamatnya lalu hapus tanda komentar ini:
+**[Buka dashboard](https://NAMA-APLIKASI.streamlit.app)**. Kalau muncul halaman tidur karena lama tidak dibuka, klik tombol di halaman itu dan tunggu sebentar.
+-->
+
+![Halaman Ringkasan: empat angka kunci dan grafik harga Bitcoin dengan arsiran saat harga di bawah puncaknya](dashboard/gambar/ringkasan.png)
+
+| Halaman | Isi | Yang bisa diubah |
+|---|---|---|
+| Ringkasan | Lima temuan utama, angka kunci, dan grafik harga | – |
+| Return dan Risiko | Fase naik dan turun, return per tahun, dan drawdown | Jumlah hari terbaik yang dibuang |
+| Volatilitas | Volatilitas per tahun dan dari waktu ke waktu, serta gejolak yang beruntun | Cara menghitung volatilitas |
+| Aktivitas Pasar | Tekanan beli dan harga, serta pola menurut hari dan jam | Volume atau rata-rata return |
+| Simulasi Strategi | Beli sekali, cicil modal 12 bulan, tren MA200, dan menabung rutin | Tanggal mulai, modal, dan setoran per bulan |
+| Data dan Keterbatasan | Kekuatan bukti, keterbatasan, dan pembersihan data | – |
+
+![Halaman Simulasi Strategi: pilihan tanggal mulai dan modal, tabel hasil tiga strategi, dan grafik nilai modal](dashboard/gambar/simulasi_strategi.png)
 
 ## Dataset
 
@@ -62,21 +83,20 @@ Analisis memakai data harian hasil resample dari file `1h` yang sudah dibersihka
 | 7 | Uji strategi | Mana yang lebih baik: DCA, beli sekali, atau mengikuti tren? |
 | 8 | Kesimpulan | Apa lima temuan utama dan keterbatasannya? |
 
-Setelah analisis selesai, hasilnya disajikan dalam dashboard Streamlit di `dashboard/`.
-
 ## Struktur Folder
 
 ```
 .
 ├── data/                  # dataset CSV mentah (ikut di-push)
 │   └── processed/         # data bersih: btc_15m_clean.csv, btc_1h_clean.csv, btc_1d_from_1h.csv; tabel fase: btc_fase_pasar.csv; pola waktu untuk dashboard: btc_pola_hari_jam.csv
-├── dashboard/             # dashboard Streamlit (sedang dikerjakan)
+├── dashboard/             # dashboard Streamlit
 │   ├── app.py             # menu dan kerangka dashboard
 │   ├── halaman/           # satu file untuk setiap halaman
 │   ├── tampilan.py        # warna, format angka, dan gaya grafik
 │   ├── perhitungan.py     # fungsi perhitungan
 │   ├── siapkan_data.py    # membuat tabel pola waktu
 │   ├── periksa_angka.py   # mencocokkan angka dashboard dengan notebook
+│   ├── gambar/            # tangkapan layar untuk README
 │   └── .streamlit/        # tema dashboard
 ├── btc_fix.ipynb          # notebook analisis
 ├── requirements.txt       # daftar library dan versinya
@@ -116,9 +136,21 @@ Buka `btc_fix.ipynb` lalu jalankan sel dari atas.
 
 ### 4. Jalankan dashboard
 
+Jalankan dari folder utama repositori:
+
 ```bash
 streamlit run dashboard/app.py
 ```
+
+Dashboard terbuka di `http://localhost:8501`. Notebook tidak perlu dijalankan lebih dulu, karena data olahannya sudah tersedia di `data/processed/`.
+
+Untuk memastikan angka dashboard cocok dengan notebook:
+
+```bash
+python dashboard/periksa_angka.py
+```
+
+Hasilnya harus berakhir dengan "Semua angka cocok."
 
 ## Library
 

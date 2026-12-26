@@ -7,6 +7,7 @@ import perhitungan as p
 
 URL_REPO = 'https://github.com/Archants/BTC-EDA-2018-2026'
 URL_NOTEBOOK = f'{URL_REPO}/blob/main/btc_fix.ipynb'
+URL_DATASET = 'https://www.kaggle.com/datasets/novandraanugrah/bitcoin-historical-datasets-2018-2024'
 
 # Satu warna punya satu makna di seluruh dashboard
 WARNA = {

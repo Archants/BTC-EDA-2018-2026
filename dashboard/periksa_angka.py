@@ -208,6 +208,23 @@ def periksa():
         cek(f'{bulan} bulan: nilai tengah (kali setoran)', np.median(x), tengah)
         cek(f'{bulan} bulan: nilai terburuk (kali setoran)', x.min(), terburuk)
 
+    print('\nData dan keterbatasan')
+    folder = p.FOLDER_DATA.parent
+    for interval, mentah, menit, hilang in [('15m', 287085, 15, 532), ('1h', 71783, 60, 122), ('4h', 17961, 240, 16), ('1d', 2997, 1440, None)]:
+        waktu = pd.read_csv(folder / f'btc_{interval}_data_2018_to_2025.csv', usecols=['Open time'])['Open time']
+        cek(f'File {interval}: baris mentah', len(waktu), mentah, 0)
+        if hilang:
+            # Baris terakhir tidak bertanggal, jadi candle terakhirnya ditambahkan.
+            ada = pd.to_datetime(waktu.dropna().str.strip(), utc=True).nunique() + 1
+            seharusnya = (utc({'15m': '2026-03-15 23:30', '1h': '2026-03-15 22:00', '4h': '2026-03-15 16:00'}[interval]) - harga.index[0]) // pd.Timedelta(minutes=menit) + 1
+            cek(f'File {interval}: candle hilang', seharusnya - ada, hilang, 0)
+            pastikan(f'File {interval}: candle hilang kurang dari 0,2%', hilang / seharusnya < 0.002)
+    cek('Hari dengan kerugian lebih dari 10%', (r < -0.10).sum(), 27, 0)
+    cek('Hari di tahun 2026', len(harga['2026']), 74, 0)
+    pastikan('Tidak ada hari yang kosong', len(harian) == (harga.index[-1] - harga.index[0]).days + 1)
+    puncak = harga.cummax().clip(lower=harian['Open'].iloc[0])
+    cek('Penurunan lebih dalam dari 70%', (harian['Drawdown'].groupby(puncak).min() < -0.70).sum(), 2, 0)
+
     print('\nBatas kontrol')
     pastikan('Setoran 10 dan 10.000 USDT hanya mengubah skala',
              all(np.allclose(p.menabung(harga, harga.index[0], s) / s, tabungan / 100) for s in (10, 10_000)))
