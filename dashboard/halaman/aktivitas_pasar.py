@@ -1,4 +1,6 @@
 """Halaman Aktivitas Pasar: tekanan beli dan return, lalu pola volume dan return menurut hari dan jam."""
+import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -16,38 +18,51 @@ t.pembuka(
 
 # ---- Tekanan beli ----
 
-def grafik_tekanan():
-    kelompok = p.return_menurut_tekanan_beli(harian) * 100
-    bawah, atas = -3, 3
-    x = kelompok.index.astype(str)
+BATAS_TEKANAN, BATAS_HARGA = 20, 15  # persen. Hari di luar batas ini disebut di bawah grafik
+
+
+def grafik_tekanan(perubahan, keterangan_harga):
+    """Satu titik untuk satu hari: tekanan beli hari itu dan perubahan harga (log return, persen), dengan garis tren dari semua hari."""
+    data = pd.DataFrame({'x': imbalance * 100, 'y': perubahan * 100}).dropna()
+    miring, dasar = np.polyfit(data['x'], data['y'], 1)
+    tepi = np.array([-BATAS_TEKANAN, BATAS_TEKANAN])
     fig = go.Figure()
-    for kolom, nama, warna in [('Hari yang sama', 'Return hari yang sama', 'btc'), ('Besok', 'Return besok', 'teks')]:
-        fig.add_bar(x=x, y=kelompok[kolom], name=nama, marker_color=t.WARNA[warna], hoverinfo='none')
-    t.kotak_keterangan(fig, x, (kelompok['Hari yang sama'] - bawah) / (atas - bawah), [
-        f"Kelompok {nomor}<br>Hari yang sama: <b>{t.persen(baris['Hari yang sama'] / 100, tanda=True)}</b>"
-        f"<br>Besok: <b>{t.persen(baris['Besok'] / 100, tanda=True)}</b>"
-        for nomor, baris in kelompok.iterrows()], jarak=0.16)
-    fig.update_layout(dragmode=False, bargap=0.25, yaxis=dict(title_text='Rata-rata log return (%)', range=[bawah, atas], fixedrange=True,
-                                                              tickvals=[-3, -2, -1, 0, 1, 2, 3], ticksuffix='%'))
-    fig.update_xaxes(title_text='Kelompok tekanan beli<br>(1 = terendah, 10 = tertinggi)', type='category', fixedrange=True, tickangle=0)
-    fig.add_hline(y=0, line=dict(color=t.WARNA['acuan'], width=1))
+    fig.add_scatter(x=data['x'], y=data['y'], name='Satu hari', mode='markers', marker=dict(size=5, color=t.WARNA['btc'], opacity=0.3),
+                    customdata=[f'{t.tanggal(hari)}<br>Tekanan beli: <b>{t.angka(x, tanda=True)}%</b><br>{keterangan_harga}: <b>{t.angka(y, tanda=True)}%</b>'
+                                for hari, x, y in data.itertuples()],
+                    hovertemplate='%{customdata}<extra></extra>')
+    fig.add_scatter(x=tepi, y=dasar + miring * tepi, name='Garis tren', mode='lines', line=dict(color=t.WARNA['teks'], width=2.5), hoverinfo='skip')
+    fig.add_hline(y=0, line=dict(color=t.WARNA['acuan'], width=1), layer='below')
+    fig.add_vline(x=0, line=dict(color=t.WARNA['acuan'], width=1), layer='below')
+    fig.update_layout(dragmode=False, hovermode='closest', yaxis=dict(
+        title_text='Perubahan harga (log return, %)', range=[-BATAS_HARGA, BATAS_HARGA], fixedrange=True, tickvals=[-15, -10, -5, 0, 5, 10, 15], ticksuffix='%'))
+    fig.update_xaxes(title_text='Tekanan beli (%)<br>← jual lebih kuat | beli lebih kuat →', range=[-BATAS_TEKANAN, BATAS_TEKANAN], fixedrange=True,
+                     tickangle=0, tickvals=[-20, -10, 0, 10, 20], ticksuffix='%')
     return fig
 
 
+besok = log_return.shift(-1)
 st.subheader('Tekanan beli bergerak bersama harga hari ini, bukan harga besok', anchor=False)
-t.angka_kunci([
-    ('Korelasi dengan return hari yang sama', t.angka(imbalance.corr(log_return), 3), '0 berarti tidak ada hubungan, 1 berarti selalu searah'),
-    ('Korelasi dengan return besok', t.angka(imbalance.corr(log_return.shift(-1)), 3), 'Hampir tidak ada hubungan'),
-])
-t.grafik(grafik_tekanan(), None,
-         'Grafik batang rata-rata return menurut sepuluh kelompok tekanan beli. Return hari yang sama naik dari −2,40% di kelompok terendah '
-         'ke +1,99% di kelompok tertinggi, sedangkan return besok selalu dekat dengan nol.', 'tekanan', bawah=125)
 st.markdown(
-    '**Tekanan beli** menunjukkan siapa yang lebih aktif, yaitu volume transaksi yang diawali pembeli dikurangi yang diawali penjual, dibagi total volume. '
-    'Semua hari dibagi menjadi 10 kelompok sama besar. Harga naik pada 79,0% hari di kelompok tertinggi, dan hanya 17,3% di kelompok terendah.')
+    '**Tekanan beli** menunjukkan siapa yang lebih aktif: volume transaksi yang diawali pembeli dikurangi yang diawali penjual, dibagi total volume. '
+    'Setiap titik di bawah ini adalah satu hari. Makin ke kanan, makin kuat tekanan belinya.')
+kiri, kanan = st.columns(2, gap='large')
+with kiri:
+    t.angka_kunci([('Harga pada hari yang sama', t.angka(imbalance.corr(log_return), 3), 'Korelasi. Titiknya condong naik ke kanan')])
+    t.grafik(grafik_tekanan(log_return, 'Harga hari itu'), None,
+             'Diagram sebar tekanan beli dan perubahan harga pada hari yang sama. Garis trennya menanjak, dengan korelasi 0,393.', 'tekanan_sama', bawah=125)
+with kanan:
+    t.angka_kunci([('Harga besoknya', t.angka(imbalance.corr(besok), 3), 'Korelasi. Titiknya menyebar tanpa arah')])
+    t.grafik(grafik_tekanan(besok, 'Harga besoknya'), None,
+             'Diagram sebar tekanan beli dan perubahan harga besoknya. Garis trennya hampir datar, dengan korelasi 0,022.', 'tekanan_besok', bawah=125)
+st.markdown(
+    'Korelasi 0 berarti tidak ada hubungan, dan 1 berarti selalu searah. Nilai 0,393 tergolong sedang: tekanan beli hanya menjelaskan 15,5% '
+    'naik-turunnya harga pada hari yang sama, jadi banyak titik yang jauh dari garis tren. '
+    'Pada 10% hari dengan tekanan beli terkuat, harga naik di 79,0% harinya. Pada 10% hari terlemah, hanya 17,3%.')
 st.markdown(
     'Hubungan ini tidak menunjukkan mana yang menjadi penyebab, karena harga yang naik juga bisa menarik pembeli. '
-    'Uji yang lebih rinci menemukan kaitan yang sangat lemah dengan return besok, tetapi belum terbukti berguna untuk meramal.')
+    'Uji yang lebih rinci menemukan kaitan yang sangat lemah dengan harga besok, tetapi belum terbukti berguna untuk meramal. '
+    'Di tiap grafik, 15 hari paling ekstrem tidak terlihat supaya titik lainnya tidak berdesakan, tetapi tetap ikut dihitung.')
 st.markdown(
     'Volume juga menandai besar gerak, bukan arahnya. Pada seperlima hari dengan volume tertinggi, gerak harga hariannya biasanya 3,47%, '
     'dibandingkan 0,60% pada seperlima terendah. Namun harga naik hanya pada 50,1% hari bervolume tertinggi itu.')

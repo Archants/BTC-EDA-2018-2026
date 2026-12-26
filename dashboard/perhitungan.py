@@ -126,18 +126,6 @@ def peluang_ekstrem(log_return):
     return ekstrem.mean(), besok[ekstrem.to_numpy()[:-1]].mean()
 
 
-# ---- Tekanan beli taker ----
-
-def return_menurut_tekanan_beli(harian, kelompok=10):
-    """Rata-rata log return hari ini dan besok untuk tiap kelompok tekanan beli (1 = terendah)."""
-    nomor = pd.qcut(harian['Imbalance'], kelompok, labels=range(1, kelompok + 1)).astype(int)
-    return pd.DataFrame({
-        'Imbalance': harian['Imbalance'],
-        'Hari yang sama': harian['Log return'],
-        'Besok': harian['Log return'].shift(-1),
-    }).groupby(nomor.rename('Kelompok')).mean()
-
-
 # ---- Simulasi strategi ----
 
 def batas_tanggal_mulai(harga):

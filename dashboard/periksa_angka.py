@@ -121,9 +121,9 @@ def periksa():
     print('\nAktivitas pasar')
     cek('Korelasi tekanan beli dan return hari yang sama', harian['Imbalance'].corr(lr), 0.393, 3)
     cek('Korelasi tekanan beli dan return besok', harian['Imbalance'].corr(lr.shift(-1)), 0.022, 3)
-    kelompok = p.return_menurut_tekanan_beli(harian)
-    for nomor, notebook in zip(range(1, 11), [-2.395, -1.721, -1.381, -0.704, -0.314, 0.170, 1.168, 1.753, 1.997, 1.989]):
-        cek(f'Log return hari yang sama, kelompok {nomor} (%)', kelompok.loc[nomor, 'Hari yang sama'] * 100, notebook, 3)
+    cek('Variasi return hari yang sama yang dijelaskan tekanan beli (%)', harian['Imbalance'].corr(lr) ** 2 * 100, 15.5, 1)
+    for nama, perubahan in [('hari yang sama', lr), ('besok', lr.shift(-1))]:
+        pastikan(f'Diagram sebar {nama}: 15 hari di luar batas', ((harian['Imbalance'].abs() > 0.20) | (perubahan.abs() > 0.15)).sum() == 15)
     nomor = pd.qcut(harian['Imbalance'], 10, labels=False)
     cek('Hari naik di kelompok tekanan beli terendah (%)', (lr[nomor == 0] > 0).mean() * 100, 17.3, 1)
     cek('Hari naik di kelompok tekanan beli tertinggi (%)', (lr[nomor == 9] > 0).mean() * 100, 79.0, 1)
