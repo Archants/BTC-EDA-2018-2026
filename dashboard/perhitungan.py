@@ -12,6 +12,7 @@ FOLDER_DATA = Path(__file__).resolve().parent.parent / 'data' / 'processed'
 HARI_SETAHUN = 365           # BTC diperdagangkan setiap hari
 BIAYA = 0.001                # 0,1% setiap kali membeli atau menjual
 JENDELA_MA = 200
+LAMBDA_EWMA = 0.94            # nilai baku RiskMetrics untuk data harian
 CICILAN = 12                 # jumlah cicilan bulanan
 BELI_SEKALI, CICIL, TREN = 'Beli sekali', 'Cicil modal 12 bulan', 'Tren MA200'
 
@@ -32,6 +33,16 @@ def muat_harian():
 def muat_fase():
     """Fase bull dan bear pada ambang 20%. Fase terakhir masih sementara."""
     return pd.read_csv(FOLDER_DATA / 'btc_fase_pasar.csv', parse_dates=['Mulai', 'Akhir', 'Akhir dikonfirmasi'])
+
+
+def nomor_fase(hari, fase):
+    """Baris fase untuk tiap hari, atau -1 kalau belum masuk fase mana pun (sesudah titik terendah sementara di akhir data).
+
+    Aturannya sama dengan notebook: hari t masuk fase dengan Mulai < t <= Akhir. Hari pertama data masuk fase pertama.
+    """
+    nomor = pd.IntervalIndex.from_arrays(fase['Mulai'], fase['Akhir'], closed='right').get_indexer(hari)
+    nomor[hari == fase['Mulai'].iloc[0]] = 0
+    return nomor
 
 
 def muat_pola_waktu():
@@ -95,6 +106,15 @@ def volatilitas_rolling(log_return, jendela):
     return log_return.rolling(jendela).std() * np.sqrt(HARI_SETAHUN)
 
 
+def volatilitas_ewma(log_return):
+    """Volatilitas EWMA: varians hari ini = 0,94 x varians kemarin + 0,06 x kuadrat return hari ini.
+
+    89 hari pertama dikosongkan karena nilai awalnya belum stabil, jadi mulai 31 Maret 2018 seperti ringkasan di notebook.
+    """
+    varians = (log_return ** 2).ewm(alpha=1 - LAMBDA_EWMA, adjust=False, min_periods=90).mean()
+    return np.sqrt(varians * HARI_SETAHUN)
+
+
 def volatilitas_per_tahun(log_return):
     return log_return.groupby(log_return.index.year).std() * np.sqrt(HARI_SETAHUN)
 
@@ -106,23 +126,16 @@ def peluang_ekstrem(log_return):
     return ekstrem.mean(), besok[ekstrem.to_numpy()[:-1]].mean()
 
 
-# ---- Tekanan beli taker ----
-
-def return_menurut_tekanan_beli(harian, kelompok=10):
-    """Rata-rata log return hari ini dan besok untuk tiap kelompok tekanan beli (1 = terendah)."""
-    nomor = pd.qcut(harian['Imbalance'], kelompok, labels=range(1, kelompok + 1)).astype(int)
-    return pd.DataFrame({
-        'Imbalance': harian['Imbalance'],
-        'Hari yang sama': harian['Log return'],
-        'Besok': harian['Log return'].shift(-1),
-    }).groupby(nomor.rename('Kelompok')).mean()
-
-
 # ---- Simulasi strategi ----
 
 def batas_tanggal_mulai(harga):
     """Tanggal mulai pertama (MA200 pertama tersedia) dan terakhir (simulasi masih berisi 12 bulan)."""
     return harga.rolling(JENDELA_MA).mean().first_valid_index(), harga.index[-1] - pd.DateOffset(months=12)
+
+
+def sinyal_ma200(harga):
+    """Benar kalau harga di atas rata-rata 200 hari terakhir."""
+    return harga > harga.rolling(JENDELA_MA).mean()
 
 
 def _jalankan_sinyal(harga, sinyal, mulai, modal, biaya):
@@ -154,14 +167,29 @@ def simulasi(harga, mulai, modal=1000, biaya=BIAYA):
     awal, akhir = batas_tanggal_mulai(harga)
     if not awal <= mulai <= akhir:
         raise ValueError(f'Tanggal mulai harus antara {awal.date()} dan {akhir.date()}')
-    ma200 = harga.rolling(JENDELA_MA).mean()
     nilai = pd.DataFrame({
         BELI_SEKALI: _jalankan_sinyal(harga, pd.Series(1.0, index=harga.index), mulai, modal, biaya),
         CICIL: _jalankan_cicilan(harga, mulai, modal, biaya),
-        TREN: _jalankan_sinyal(harga, (harga > ma200).astype(float), mulai, modal, biaya),
+        TREN: _jalankan_sinyal(harga, sinyal_ma200(harga).astype(float), mulai, modal, biaya),
     })
     nilai.loc[mulai] = float(modal)
     return nilai.sort_index()
+
+
+def menabung(harga, mulai, setoran=100, biaya=BIAYA):
+    """Nilai tabungan dan total setoran harian, dari tanggal mulai sampai akhir data.
+
+    Uang baru disetor sebulan sekali sejak tanggal mulai, langsung dibelikan BTC di Close, dan tidak pernah dijual.
+    """
+    akhir = harga.index[-1]
+    if not harga.index[0] <= mulai <= akhir:
+        raise ValueError(f'Tanggal mulai harus antara {harga.index[0].date()} dan {akhir.date()}')
+    bulan = (akhir.year - mulai.year) * 12 + akhir.month - mulai.month + 1
+    tanggal = [hari for k in range(bulan) if (hari := mulai + pd.DateOffset(months=k)) <= akhir]
+    hari = harga.loc[mulai:].index
+    btc = (setoran * (1 - biaya) / harga.loc[tanggal]).reindex(hari, fill_value=0).cumsum()
+    total = pd.Series(setoran, index=tanggal).reindex(hari, fill_value=0).cumsum()
+    return pd.DataFrame({'Nilai': btc * harga.loc[hari], 'Setoran': total})
 
 
 def ringkas_simulasi(nilai):

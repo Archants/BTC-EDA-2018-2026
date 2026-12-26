@@ -48,8 +48,7 @@ def grafik_harga():
                     line=dict(color=t.WARNA['teks_kedua'], width=1.3, dash='5px,3px'), hoverinfo='skip')
     fig.add_scatter(x=harga.index, y=harga, name='Harga BTC', mode='lines', line=dict(color=t.WARNA['btc'], width=1.2), opacity=0.7,
                     hoverinfo='none')
-    bawah, atas = np.log10(2300), np.log10(150_000)  # batas sumbu Y dalam skala log
-    t.kotak_keterangan(fig, harga.index, (np.log10(harga) - bawah) / (atas - bawah),
+    t.kotak_keterangan(fig, harga.index, t.letak_log(harga, t.BATAS_HARGA),
                        [f'{t.tanggal(hari)}<br><b>{t.angka(h, 0)} USDT</b><br>Dari puncak: {t.persen(d)}'
                         for hari, h, d in zip(harga.index, harga, harian['Drawdown'])])
 
@@ -60,8 +59,7 @@ def grafik_harga():
     label(episode['Lembah'], harga[episode['Lembah']], t.persen(harian['Drawdown'].min()), yanchor='top', yshift=-4)
     label(harga.index[-1], harga.iloc[-1], t.persen(harian['Drawdown'].iloc[-1]), xanchor='right', yanchor='top', yshift=-22)
 
-    fig.update_layout(yaxis=dict(title_text='Harga (USDT, skala log)', type='log', range=[bawah, atas], fixedrange=True,
-                                 tickvals=[3_000, 5_000, 10_000, 20_000, 50_000, 100_000], tickformat=',.0f'))
+    t.sumbu_harga(fig)
     t.sumbu_tanggal(fig)
     return fig
 
