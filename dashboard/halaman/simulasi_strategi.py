@@ -1,4 +1,4 @@
-"""Halaman Simulasi Strategi: ringkasan semua tanggal mulai, lalu simulasi dari satu tanggal mulai pilihan pembaca."""
+"""Halaman Simulasi Strategi: ringkasan semua tanggal mulai, simulasi dari satu tanggal mulai pilihan pembaca, lalu menabung rutin."""
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -125,9 +125,74 @@ st.markdown(
     'Tidak terbukti lebih baik bukan berarti sama, karena datanya terlalu sedikit untuk memastikan.')
 
 
+# ---- Menabung rutin ----
+
+def grafik_menabung(tabungan):
+    nilai, setoran = tabungan['Nilai'], tabungan['Setoran']
+    terendah, tertinggi = tabungan.min(axis=1), tabungan.max(axis=1)
+    batas = (terendah.min() / 1.2, tertinggi.max() * 1.2)
+    fig = go.Figure()
+    # Arsiran merah hanya terbentuk saat nilai tabungan di bawah total setoran
+    fig.add_scatter(x=tabungan.index, y=terendah, mode='lines', line=dict(width=0), showlegend=False, hoverinfo='skip')
+    fig.add_scatter(x=tabungan.index, y=setoran, name='Sedang rugi', mode='lines', line=dict(width=0), fill='tonexty',
+                    fillcolor=t.transparan(t.WARNA['turun'], 0.35), hoverinfo='skip', legendrank=1002)
+    fig.add_scatter(x=tabungan.index, y=setoran, name='Total setoran (batas impas)', mode='lines',
+                    line=dict(color=t.WARNA['acuan'], width=1.5, dash='5px,3px'), hoverinfo='none', legendrank=1001)
+    fig.add_scatter(x=tabungan.index, y=nilai, name='Nilai tabungan', mode='lines', line=dict(color=t.WARNA['menabung'], width=1.8), hoverinfo='none')
+    isi = [f'{t.tanggal(hari)}<br>Nilai tabungan: <b>{t.angka(n, 0)}</b><br>Total setoran: <b>{t.angka(s, 0)}</b><br>Nilai / setoran: <b>{t.angka(n / s, 2)} kali</b>'
+           for hari, n, s in zip(tabungan.index, nilai, setoran)]
+    jarak = 0.2
+    t.kotak_keterangan(fig, tabungan.index, t.di_luar_garis(t.letak_log(tertinggi, batas), t.letak_log(terendah, batas), jarak), isi, jarak)
+    fig.update_layout(legend_traceorder='normal')
+    t.sumbu_log(fig, 'Nilai (USDT, skala log)', batas, tanda_sumbu(*batas))
+    t.sumbu_tanggal(fig)
+    return fig
+
+
+@st.fragment
+def bagian_menabung():
+    st.subheader('Coba tanggal mulai dan setoran lain', anchor=False)
+    kiri, kanan = st.container(width=560).columns(2)
+    awal = harga.index[0].date()
+    mulai = kiri.date_input('Mulai menabung', awal, min_value=awal, max_value=TANGGAL_AKHIR.date(), format='DD/MM/YYYY')
+    setoran = kanan.number_input('Setoran per bulan (USDT)', 10, 10_000, 100, step=10)
+    mulai = pd.Timestamp(mulai, tz='UTC')
+    tabungan = p.menabung(harga, mulai, setoran)
+    total, nilai = tabungan['Setoran'].iloc[-1], tabungan['Nilai'].iloc[-1]
+    kelipatan = tabungan['Nilai'] / tabungan['Setoran']
+
+    st.markdown(f'**Menabung {t.angka(setoran, 0)} USDT per bulan sejak {t.tanggal(mulai)}, dinilai pada {t.tanggal(tabungan.index[-1])}**')
+    t.angka_kunci([
+        ('Total setoran', f'{t.angka(total, 0)} USDT', f'dari {t.angka(total / setoran, 0)} kali setoran'),
+        ('Nilai akhir', f'{t.angka(nilai, 0)} USDT', 'setelah biaya 0,1% setiap membeli'),
+        ('Nilai akhir dibagi setoran', f'{t.angka(kelipatan.iloc[-1], 2)} kali', '1 kali berarti impas'),
+    ])
+    t.grafik(grafik_menabung(tabungan), 'Nilai tabungan dan total setoran',
+             f'Grafik garis nilai tabungan dan total setoran sejak {t.tanggal(mulai)}. Nilai akhir {t.angka(nilai, 0)} USDT dari setoran {t.angka(total, 0)} USDT.', 'menabung')
+    st.markdown(f'Titik terburuknya pada {t.tanggal(kelipatan.idxmin())}, saat tabungan hanya bernilai {t.angka(kelipatan.min(), 2)} kali total setoran.')
+
+
+st.header('Kalau uangnya baru ada setiap bulan', anchor=False)
+st.markdown(
+    'Menabung rutin berarti membeli BTC dari uang baru setiap bulan, misalnya dari gaji, bukan mencicil modal yang sudah ada. '
+    'Karena itu hasilnya dibandingkan dengan total setoran, bukan dengan ketiga strategi di atas.')
+st.subheader('Makin lama menabung, makin jarang berakhir rugi', anchor=False)
+st.markdown('''
+| Dari semua tanggal mulai sejak 1 Januari 2018 | Berakhir rugi | Nilai tengah | Nilai terburuk |
+| :--- | ---: | ---: | ---: |
+| Menabung 12 bulan | 26,2% | 1,32 kali setoran | 0,45 kali setoran |
+| Menabung 36 bulan | 5,2% | 2,14 kali setoran | 0,89 kali setoran |
+| Menabung 60 bulan | 0,0% | 3,12 kali setoran | 1,54 kali setoran |
+''')
+st.markdown(
+    'Angka 0,0% setelah 60 bulan bukan jaminan. Datanya hanya setara sekitar 1,6 periode 60 bulan yang terpisah, dan harga BTC naik dalam periode itu. '
+    'Tabungan yang dimulai 1 Januari 2025 masih rugi pada 15 Maret 2026, dengan nilai 0,77 kali setorannya.')
+bagian_menabung()
+
+
 st.header('Sebelum memakai hasil ini', anchor=False)
 st.markdown(
     'Tanggal mulai yang berdekatan hampir sama hasilnya, jadi datanya hanya setara sekitar 8 periode 12 bulan dan 3 periode 36 bulan yang terpisah. '
     'Pajak dan selisih harga beli dan jual tidak dihitung, dan kas dianggap tidak berbunga, yang merugikan cicil modal dan tren MA200. '
-    'Menabung rutin dari penghasilan tidak disimulasikan di sini. Hasil ini bukan saran investasi.')
+    'Hasil ini bukan saran investasi.')
 st.page_link('halaman/data_keterbatasan.py', label='Buka Data dan Keterbatasan')

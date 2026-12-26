@@ -183,7 +183,34 @@ def periksa():
         pastikan(f'Contoh mulai {mulai}: {pemenang} tertinggi, {akhir_teks} USDT', akhir_nilai.idxmax() == pemenang and round(akhir_nilai.max()) == akhir_teks)
     pastikan('Pada contoh 15 Maret 2025 ketiganya rugi', akhir_nilai.max() < 1000)
 
+    print('\nMenabung rutin')
+    tabungan = p.menabung(harga, harga.index[0])
+    kelipatan = tabungan['Nilai'] / tabungan['Setoran']
+    cek('Total setoran sejak 1 Januari 2018', tabungan['Setoran'].iloc[-1], 9900, 0)
+    cek('Nilai akhir sejak 1 Januari 2018', tabungan['Nilai'].iloc[-1], 46591, 0)
+    cek('Nilai akhir / setoran sejak 1 Januari 2018', kelipatan.iloc[-1], 4.71)
+    cek('Nilai / setoran terendah', kelipatan.min(), 0.44)
+    pastikan('Titik terburuk pada 15 Desember 2018', kelipatan.idxmin() == utc('2018-12-15'))
+    for tahun, kali in [(2019, 3.99), (2022, 1.80), (2024, 0.96), (2025, 0.77)]:
+        j = p.menabung(harga, utc(f'{tahun}-01-01')).iloc[-1]
+        cek(f'Nilai akhir / setoran sejak 1 Januari {tahun}', j['Nilai'] / j['Setoran'], kali)
+    # Dinilai sebulan setelah setoran terakhir, jadi setoran yang jatuh pada tanggal penilaian dikeluarkan
+    rasio = {12: [], 36: [], 60: []}
+    for mulai in harga.index[harga.index <= akhir]:
+        j = p.menabung(harga, mulai)
+        for bulan in rasio:
+            if (nilai_pada := mulai + pd.DateOffset(months=bulan)) <= harga.index[-1]:
+                rasio[bulan].append((j.at[nilai_pada, 'Nilai'] - 100 * (1 - p.BIAYA)) / (100 * bulan))
+    for bulan, jumlah, rugi, tengah, terburuk in [(12, 2631, 26.2, 1.32, 0.45), (36, 1900, 5.2, 2.14, 0.89), (60, 1170, 0.0, 3.12, 1.54)]:
+        x = np.array(rasio[bulan])
+        cek(f'{bulan} bulan: jumlah tanggal mulai', len(x), jumlah, 0)
+        cek(f'{bulan} bulan: berakhir rugi (%)', (x < 1).mean() * 100, rugi, 1)
+        cek(f'{bulan} bulan: nilai tengah (kali setoran)', np.median(x), tengah)
+        cek(f'{bulan} bulan: nilai terburuk (kali setoran)', x.min(), terburuk)
+
     print('\nBatas kontrol')
+    pastikan('Setoran 10 dan 10.000 USDT hanya mengubah skala',
+             all(np.allclose(p.menabung(harga, harga.index[0], s) / s, tabungan / 100) for s in (10, 10_000)))
     pastikan('Slider 0 sampai 20 hari: return selalu turun',
              bool((np.diff([(1 + p.tanpa_hari_terbaik(r, n)).prod() for n in range(21)]) < 0).all()))
     pastikan('Jendela volatilitas 90 dan 365 hari terisi penuh',

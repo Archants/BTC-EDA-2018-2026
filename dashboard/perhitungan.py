@@ -176,6 +176,22 @@ def simulasi(harga, mulai, modal=1000, biaya=BIAYA):
     return nilai.sort_index()
 
 
+def menabung(harga, mulai, setoran=100, biaya=BIAYA):
+    """Nilai tabungan dan total setoran harian, dari tanggal mulai sampai akhir data.
+
+    Uang baru disetor sebulan sekali sejak tanggal mulai, langsung dibelikan BTC di Close, dan tidak pernah dijual.
+    """
+    akhir = harga.index[-1]
+    if not harga.index[0] <= mulai <= akhir:
+        raise ValueError(f'Tanggal mulai harus antara {harga.index[0].date()} dan {akhir.date()}')
+    bulan = (akhir.year - mulai.year) * 12 + akhir.month - mulai.month + 1
+    tanggal = [hari for k in range(bulan) if (hari := mulai + pd.DateOffset(months=k)) <= akhir]
+    hari = harga.loc[mulai:].index
+    btc = (setoran * (1 - biaya) / harga.loc[tanggal]).reindex(hari, fill_value=0).cumsum()
+    total = pd.Series(setoran, index=tanggal).reindex(hari, fill_value=0).cumsum()
+    return pd.DataFrame({'Nilai': btc * harga.loc[hari], 'Setoran': total})
+
+
 def ringkas_simulasi(nilai):
     """Nilai akhir, return total, dan drawdown maksimum tiap strategi."""
     modal = nilai.iloc[0]

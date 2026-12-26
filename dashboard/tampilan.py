@@ -13,6 +13,7 @@ WARNA = {
     'btc': '#257de0',          # harga BTC, dan strategi beli sekali
     'cicil': '#f47230',        # strategi cicil modal 12 bulan
     'tren': '#00b894',         # strategi tren MA200
+    'menabung': '#8a6a00',    # menabung rutin dari uang baru
     'volatilitas': '#6a4ce2',
     'naik': '#037b66',         # selalu disertai tanda + atau arah batang
     'turun': '#d60a22',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
@@ -88,6 +89,7 @@ def pasang_gaya():
     .spikeline:not([stroke-dasharray]) { display: none; }  /* lapisan putih yang digambar Plotly di bawah garis penanda */
     /* Kotak keterangan diberi jarak mendatar dari titik. Di dekat tepi kanan grafik kotaknya pindah ke kiri (x teksnya negatif).
        Jarak tegaknya diatur di kotak_keterangan(), karena Plotly membatalkan geseran tegak dari CSS */
+    .js-plotly-plot, .js-plotly-plot .main-svg { overflow: visible !important; }  /* kotak yang digeser di bawah ini tidak terpotong tepi grafik */
     .hovertext { translate: 14px 0; }
     .hovertext:has(text.nums[x^="-"]) { translate: -14px 0; }
     .stColumn h3 { padding-top: 0; }
