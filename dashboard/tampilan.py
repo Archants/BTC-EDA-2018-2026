@@ -76,7 +76,7 @@ def pasang_gaya():
     st.html('''<style>
     .stMainBlockContainer { max-width: none; padding: 5rem 5vw; }  /* isi memakai 90% lebar jendela */
     .stMainBlockContainer h1 { max-width: 22em; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-    .stMainBlockContainer p { max-width: 46rem; }
+    .stMainBlockContainer p, .stMainBlockContainer li { max-width: 46rem; }
     .pengantar { font-size: 1.2rem; line-height: 1.5; max-width: 40rem; margin: 0; }
     .angka-kunci { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem 2rem;
                    margin: 0.75rem 0 0.5rem !important; padding: 0 !important; }
@@ -99,6 +99,7 @@ def pasang_gaya():
         .stMainBlockContainer h1 { font-size: 1.9rem; }
         .angka-kunci { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; }
         .angka-kunci .nilai { font-size: 1.55rem; }
+        .stMarkdown th, .stMarkdown td { padding: 0.35rem 0.4rem !important; font-size: 0.8rem; }  /* tabel empat kolom muat di ponsel */
         .stHorizontalBlock { gap: 0.25rem; margin-bottom: 1rem; }
     }
     </style>''')
@@ -186,6 +187,11 @@ def kotak_keterangan(fig, x, posisi, isi, jarak=0.12):
     fig.add_scatter(x=x, y=letak.where(letak > 0.1, posisi + jarak), yaxis='y2', mode='lines', line_width=0, showlegend=False,
                     customdata=isi, hovertemplate='%{customdata}<extra></extra>')
     fig.update_layout(hovermode='x', yaxis2=dict(overlaying='y', range=[0, 1], fixedrange=True, visible=False))
+
+
+def di_luar_garis(atas, bawah, jarak):
+    """Posisi untuk kotak_keterangan() supaya kotaknya di atas garis teratas, atau di bawah garis terbawah kalau ruang di atas sempit."""
+    return (atas + 2 * jarak).where(atas < 0.7, bawah)
 
 
 def batang_tahunan(nilai, warna, batas, isi, tanda=False):

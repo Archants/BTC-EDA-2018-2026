@@ -133,6 +133,11 @@ def batas_tanggal_mulai(harga):
     return harga.rolling(JENDELA_MA).mean().first_valid_index(), harga.index[-1] - pd.DateOffset(months=12)
 
 
+def sinyal_ma200(harga):
+    """Benar kalau harga di atas rata-rata 200 hari terakhir."""
+    return harga > harga.rolling(JENDELA_MA).mean()
+
+
 def _jalankan_sinyal(harga, sinyal, mulai, modal, biaya):
     # Sinyal diketahui saat Close, jadi posisi hari ini = sinyal kemarin. Modal berupa kas sampai tanggal mulai
     posisi = sinyal.shift(1).loc[mulai:].iloc[1:]
@@ -162,11 +167,10 @@ def simulasi(harga, mulai, modal=1000, biaya=BIAYA):
     awal, akhir = batas_tanggal_mulai(harga)
     if not awal <= mulai <= akhir:
         raise ValueError(f'Tanggal mulai harus antara {awal.date()} dan {akhir.date()}')
-    ma200 = harga.rolling(JENDELA_MA).mean()
     nilai = pd.DataFrame({
         BELI_SEKALI: _jalankan_sinyal(harga, pd.Series(1.0, index=harga.index), mulai, modal, biaya),
         CICIL: _jalankan_cicilan(harga, mulai, modal, biaya),
-        TREN: _jalankan_sinyal(harga, (harga > ma200).astype(float), mulai, modal, biaya),
+        TREN: _jalankan_sinyal(harga, sinyal_ma200(harga).astype(float), mulai, modal, biaya),
     })
     nilai.loc[mulai] = float(modal)
     return nilai.sort_index()

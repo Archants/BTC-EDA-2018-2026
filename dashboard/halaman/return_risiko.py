@@ -100,9 +100,8 @@ def grafik_tanpa_terbaik(n):
                         hoverinfo='none')
         fig.add_scatter(x=dibuang.index, y=semua[dibuang.index], name='Hari yang dibuang', mode='markers', hoverinfo='skip',
                         marker=dict(size=9, color='#ffffff', line=dict(color=t.WARNA['btc'], width=2)))
-    # Kotaknya di atas garis teratas, atau di bawah garis terbawah kalau ruang di atas sudah sempit, supaya kedua garis tetap terlihat
-    jarak, atas = 0.18, t.letak_log(semua, batas)
-    t.kotak_keterangan(fig, semua.index, (atas + 2 * jarak).where(atas < 0.7, t.letak_log(tanpa, batas)),
+    jarak = 0.18
+    t.kotak_keterangan(fig, semua.index, t.di_luar_garis(t.letak_log(semua, batas), t.letak_log(tanpa, batas), jarak),
                        [f'{t.tanggal(hari)}<br>Semua hari: <b>{t.angka(a, 0)} USDT</b>'
                         + (f'<br>Tanpa {n} hari terbaik: <b>{t.angka(b, 0)} USDT</b>' if n else '')
                         + (f'<br>Hari yang dibuang: {t.persen(dibuang[hari], tanda=True)}' if hari in dibuang.index else '')

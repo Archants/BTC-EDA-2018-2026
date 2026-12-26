@@ -34,13 +34,15 @@ def utc(teks):
 
 
 def simulasi_banyak(harga, tanggal_mulai):
-    """Nilai setelah 12 bulan untuk tiap tanggal mulai, dan apakah semua simulasinya lengkap."""
-    hasil, rapi = {}, True
+    """Nilai setelah 12 dan 36 bulan untuk tiap tanggal mulai, dan apakah semua simulasinya lengkap."""
+    hasil, rapi = {12: {}, 36: {}}, True
     for mulai in tanggal_mulai:
         nilai = p.simulasi(harga, mulai)
         rapi &= bool(np.isfinite(nilai.to_numpy()).all() and nilai.index[0] == mulai and len(nilai) == len(harga.loc[mulai:]))
-        hasil[mulai] = nilai.loc[mulai + pd.DateOffset(months=12)]
-    return pd.DataFrame(hasil).T, rapi
+        for bulan in hasil:
+            if (akhir := mulai + pd.DateOffset(months=bulan)) <= harga.index[-1]:
+                hasil[bulan][mulai] = nilai.loc[akhir]
+    return pd.DataFrame(hasil[12]).T, pd.DataFrame(hasil[36]).T, rapi
 
 
 def periksa():
@@ -162,13 +164,24 @@ def periksa():
     with ProcessPoolExecutor(PROSES) as kolam:
         bagian = list(kolam.map(simulasi_banyak, [harga] * PROSES, [semua_mulai[i::PROSES] for i in range(PROSES)]))
     setelah_12 = pd.concat([b[0] for b in bagian]).sort_index()
-    pastikan('Semua tanggal mulai jalan tanpa nilai kosong', all(b[1] for b in bagian))
+    pastikan('Semua tanggal mulai jalan tanpa nilai kosong', all(b[2] for b in bagian))
     cek('Jumlah tanggal mulai', len(setelah_12), 2432, 0)
+    setelah_36 = pd.concat([b[1] for b in bagian])
+    cek('Jumlah tanggal mulai, 36 bulan', len(setelah_36), 1701, 0)
+    menang_36 = setelah_36.idxmax(axis=1).value_counts(normalize=True) * 100
+    for nama, porsi in [(p.BELI_SEKALI, 34.7), (p.CICIL, 35.5), (p.TREN, 29.8)]:
+        cek(f'{nama}, tertinggi setelah 36 bulan (%)', menang_36[nama], porsi, 1)
     menang = setelah_12.idxmax(axis=1).value_counts(normalize=True) * 100
     for nama, porsi, median, terburuk in [(p.BELI_SEKALI, 63.9, 1590, 238), (p.CICIL, 10.6, 1326, 450), (p.TREN, 25.5, 1407, 359)]:
         cek(f'{nama}, tertinggi setelah 12 bulan (%)', menang[nama], porsi, 1)
         cek(f'{nama}, median setelah 12 bulan (USDT)', setelah_12[nama].median(), median, 0)
         cek(f'{nama}, terburuk setelah 12 bulan (USDT)', setelah_12[nama].min(), terburuk, 0)
+
+    # Contoh di halaman Simulasi Strategi. Nilainya tidak ada di notebook, jadi hanya dicocokkan dengan teks halaman
+    for mulai, pemenang, akhir_teks in [('2018-07-19', p.CICIL, 13768), ('2022-11-21', p.BELI_SEKALI, 4605), ('2025-03-15', p.TREN, 991)]:
+        akhir_nilai = p.ringkas_simulasi(p.simulasi(harga, utc(mulai)))['Nilai akhir']
+        pastikan(f'Contoh mulai {mulai}: {pemenang} tertinggi, {akhir_teks} USDT', akhir_nilai.idxmax() == pemenang and round(akhir_nilai.max()) == akhir_teks)
+    pastikan('Pada contoh 15 Maret 2025 ketiganya rugi', akhir_nilai.max() < 1000)
 
     print('\nBatas kontrol')
     pastikan('Slider 0 sampai 20 hari: return selalu turun',
