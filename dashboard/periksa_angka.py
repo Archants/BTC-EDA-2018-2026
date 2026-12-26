@@ -50,16 +50,32 @@ def periksa():
     print('Data')
     cek('Jumlah hari', len(harian), 2996, 0)
     pastikan('Data berakhir 15 Maret 2026', harga.index[-1] == utc('2026-03-15'))
-    cek('Fase lengkap', (fase['Status'] == 'Lengkap').sum(), 42, 0)
+    lengkap = fase[fase['Status'] == 'Lengkap']
+    cek('Fase lengkap', len(lengkap), 42, 0)
+    bull, bear = (lengkap.loc[lengkap['Fase'] == jenis, 'Durasi (hari)'] for jenis in ('Bull', 'Bear'))
+    cek('Durasi median bull (hari)', bull.median(), 48, 0)
+    cek('Durasi median bear (hari)', bear.median(), 49, 0)
+    cek('Bull lebih dari 130 hari', (bull > 130).sum(), 6, 0)
+    cek('Bear lengkap lebih dari 100 hari', (bear > 100).sum(), 1, 0)
+    nomor = p.nomor_fase(harga.index, fase)
+    pastikan('Tiap fase berisi hari sebanyak durasinya',
+             all((nomor == i).sum() == durasi + (i == 0) for i, durasi in enumerate(fase['Durasi (hari)'])))  # fase pertama ditambah hari pertama data
+    cek('Hari di akhir data yang belum masuk fase', (nomor == -1).sum(), 38, 0)
 
     print('\nReturn dan risiko')
     for n, notebook in [(0, 430.41), (5, 143.70), (10, 30.50), (20, -56.70)]:
         cek(f'Return total tanpa {n} hari terbaik (%)', ((1 + p.tanpa_hari_terbaik(r, n)).prod() - 1) * 100, notebook)
+    cek('Return total tanpa 10 hari terburuk (%)', ((1 - p.tanpa_hari_terbaik(-r, 10)).prod() - 1) * 100, 3579.69)
+    cek('Nilai akhir dari 1.000 USDT', 1000 * (1 + r).prod(), 5304.12)
+    cek('Nilai akhir dari 1.000 USDT tanpa 10 hari terbaik', 1000 * (1 + p.tanpa_hari_terbaik(r, 10)).prod(), 1305.02)
+    pastikan('Hari terakhir dari 10 hari terbaik 28 Februari 2022', r.nlargest(10).index.max() == utc('2022-02-28'))
     cek('CAGR (%)', p.hitung_cagr(r) * 100, 22.54)
     cek('Sharpe', p.hitung_sharpe(r), 0.64)
     cek('Drawdown maksimum (%)', harian['Drawdown'].min() * 100, -81.18)
     cek('Drawdown di akhir data (%)', harian['Drawdown'].iloc[-1] * 100, -41.64)
     cek('Hari di bawah puncak (%)', (harian['Drawdown'] < 0).mean() * 100, 97.26)
+    cek('Hari lebih dari 50% di bawah puncak (%)', (harian['Drawdown'] < -0.5).mean() * 100, 37.18)
+    cek('Drawdown terdalam 2021-2022 (%)', harian['Drawdown']['2021':'2023'].min() * 100, -76.63)
     episode = p.episode_terdalam(harga, harian['Open'].iloc[0])
     cek('Lama puncak sampai pulih (hari)', (episode['Pulih'] - episode['Puncak']).days, 1046, 0)
     pulih = p.waktu_pulih(harga, harian['Open'].iloc[0]).sort_values(ascending=False)

@@ -1,4 +1,5 @@
 """Gaya bersama semua halaman: warna, format angka Indonesia, grafik, dan kaki halaman."""
+import numpy as np
 import streamlit as st
 
 import perhitungan as p
@@ -14,11 +15,14 @@ WARNA = {
     'volatilitas': '#6a4ce2',
     'naik': '#037b66',         # selalu disertai tanda + atau arah batang
     'turun': '#d60a22',        # selalu disertai tanda − atau arah batang, juga untuk drawdown
+    'bull': '#00c853',         # latar fase, lebih terang daripada naik dan turun
+    'bear': '#ff1744',
     'acuan': '#7b8794',        # garis pembanding
     'teks': '#14213d',
     'teks_kedua': '#55627a',
     'garis': '#e3e8ef',
 }
+BATAS_HARGA = (2300, 150_000)  # batas sumbu harga (USDT), dipakai semua grafik harga
 HURUF = "'Schibsted Grotesk', sans-serif"
 
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
@@ -38,6 +42,11 @@ def persen(x, desimal=2, tanda=False):
     return angka(x * 100, desimal, tanda) + '%'
 
 
+def transparan(warna, pekat):
+    """'#d60a22' dan 0.2 menjadi 'rgba(214,10,34,0.2)'."""
+    return f"rgba({','.join(str(int(warna[i:i + 2], 16)) for i in (1, 3, 5))},{pekat})"
+
+
 def tanggal(t, singkat=False):
     bulan = BULAN[t.month - 1]
     return f'{t.day} {bulan[:3] if singkat else bulan} {t.year}'
@@ -48,6 +57,11 @@ def tanggal(t, singkat=False):
 @st.cache_data
 def data_harian():
     return p.muat_harian()
+
+
+@st.cache_data
+def data_fase():
+    return p.muat_fase()
 
 
 # ---- Komponen ----
@@ -98,13 +112,18 @@ def angka_kunci(daftar):
 
 
 def grafik(fig, judul, keterangan, kunci):
-    """Tampilkan grafik Plotly dengan gaya bersama. Keterangan dibaca oleh pembaca layar, kunci harus unik di tiap halaman."""
-    st.subheader(judul, anchor=False)
+    """Tampilkan grafik Plotly dengan gaya bersama. Keterangan dibaca oleh pembaca layar, kunci harus unik di tiap halaman.
+
+    judul=None kalau judulnya sudah ditulis di atas kontrol grafik ini.
+    """
+    if judul:
+        st.subheader(judul, anchor=False)
+    berlegenda = any(trace.showlegend is not False for trace in fig.data)
     fig.update_layout(
         template='none', separators=',.',
         font=dict(family=HURUF, size=14, color=WARNA['teks']),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-        margin=dict(l=8, r=8, t=16, b=100),
+        margin=dict(l=8, r=8, t=16, b=100 if berlegenda else 60),
         legend=dict(orientation='h', x=0, xanchor='left', y=0, yref='container', yanchor='bottom'),
         modebar=dict(bgcolor='rgba(0,0,0,0)', color=WARNA['acuan'], activecolor=WARNA['btc']),
         hoverlabel=dict(showarrow=False, bgcolor='#ffffff', bordercolor=WARNA['garis'], font=dict(family=HURUF, size=14, color=WARNA['teks']), align='left'),
@@ -133,6 +152,21 @@ def sumbu_tanggal(fig):
                    spikethickness=1, spikecolor=WARNA['teks_kedua'])
     fig.update_xaxes(**penanda)
     fig.update_layout(yaxis=penanda)  # hanya sumbu utama, bukan sumbu bantu kotak_keterangan()
+
+
+def sumbu_log(fig, judul, batas, tanda):
+    """Sumbu Y utama berskala log dengan batas dan angka penanda yang tetap."""
+    fig.update_layout(yaxis=dict(title_text=judul, type='log', range=list(np.log10(batas)), fixedrange=True, tickvals=tanda, tickformat=',.0f'))
+
+
+def letak_log(nilai, batas):
+    """Letak nilai di sumbu log sebagai pecahan (0 = dasar grafik, 1 = puncak grafik), untuk kotak_keterangan()."""
+    bawah, atas = np.log10(batas)
+    return (np.log10(nilai) - bawah) / (atas - bawah)
+
+
+def sumbu_harga(fig):
+    sumbu_log(fig, 'Harga (USDT, skala log)', BATAS_HARGA, [3_000, 5_000, 10_000, 20_000, 50_000, 100_000])
 
 
 def kotak_keterangan(fig, x, posisi, isi, jarak=0.12):

@@ -34,6 +34,16 @@ def muat_fase():
     return pd.read_csv(FOLDER_DATA / 'btc_fase_pasar.csv', parse_dates=['Mulai', 'Akhir', 'Akhir dikonfirmasi'])
 
 
+def nomor_fase(hari, fase):
+    """Baris fase untuk tiap hari, atau -1 kalau belum masuk fase mana pun (sesudah titik terendah sementara di akhir data).
+
+    Aturannya sama dengan notebook: hari t masuk fase dengan Mulai < t <= Akhir. Hari pertama data masuk fase pertama.
+    """
+    nomor = pd.IntervalIndex.from_arrays(fase['Mulai'], fase['Akhir'], closed='right').get_indexer(hari)
+    nomor[hari == fase['Mulai'].iloc[0]] = 0
+    return nomor
+
+
 def muat_pola_waktu():
     """Tabel hari x jam yang dibuat oleh siapkan_data.py."""
     return pd.read_csv(FOLDER_DATA / 'btc_pola_hari_jam.csv')
